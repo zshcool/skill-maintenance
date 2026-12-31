@@ -1,24 +1,27 @@
 # 工具链契约
 
-本文件是 [SKILL.md](../SKILL.md) 的按需附录。日常维护以 SKILL.md 的闭环为准：源仓是真源，activate 安装，sync 同步，bootstrap 自举，项目 skill 隔离。
+本文件是 [SKILL.md](../SKILL.md) 的按需附录。日常改 skill 只读 SKILL.md。仅在初始化、换系统、生成脚本或项目自举 skill 时读取本文件。生成时一次读完 activate / sync / bootstrap / 项目接入，不要拆开猜。分组、发现面和体检见 [governance.md](governance.md)。
 
-仅在初始化、换系统、生成脚本/项目自举 skill 或体检时读取本文件。生成时一次读完 activate / sync / bootstrap / 项目接入，不要拆开猜。体检只执行文末检查项。
+`activate` / `sync` / `bootstrap` 是按环境生成的产物：入口缺失或当前系统跑不了时按契约生成，优先用环境已能直接执行的脚本，不为实现安装依赖，放到 `<agents-repo>/scripts/` 后复用。不手写变体，不把其他系统的脚本直接拷过来。已有入口且当前系统能直接执行、契约满足时直接复用。
 
-本 skill 可单独分享。源仓脚本按需生成，生成后放在 `<agents-repo>/scripts/` 复用。项目自举由生成出的 `bootstrap-skills` 执行；该 skill 必须自带完整步骤，运行时不回读本文件。
+本 skill 负责生成；项目里的 `bootstrap-skills` 负责执行自举。生成后的 `bootstrap-skills` 自带完整步骤，运行时不再回读本文件。项目接入时，在 `<repo>/AGENTS.md` 写死执行动作：未初始化（`~/.agents/skills/.version` 不存在）或需同步最新 skills 时，立即读取并执行 `.agents/skills/bootstrap-skills/SKILL.md`；离线时直接遵循 `AGENTS.md` 与 `.agents/skills/`。
 
 ## 1. 何时生成
 
 1. 判定当前运行时：`darwin` / `linux` / `windows`。WSL、Git Bash 会话按 `linux` 处理。
 2. 先定位 `<agents-repo>`，再查看 `<agents-repo>/scripts/` 是否已有当前系统能直接执行的入口：
    - 已有且满足对应契约 → **复用，不重写**。
-   - 缺失、解释器不存在、或契约不满足 → 按下面规则生成。
+   - 缺失、当前环境无法直接执行、或契约不满足 → 按下面规则生成。生成时只用环境里已经能直接跑的解释器，不为实现去安装依赖。
 3. 生成后立刻跑通：`--list` 或 `--help`、一次 activate、一次 bootstrap 跳过路径。失败则改生成物，不改契约。
 
 ## 2. 生成规则
 
-- **优先 Python 3**（标准库即可）。Windows 原生、跨平台、以及 bash 不可用时必须用 Python。
-- Unix 且已有可用 bash 实现时，可以继续用 bash；不要把 bash 脚本丢给原生 PowerShell。
-- 逻辑名固定为 `activate` / `sync` / `bootstrap`；扩展名跟运行时走（`.py` 或 `.sh`）。
+- **优先使用当前环境已经能直接执行的脚本**。先探测本机已有的 `bash` / `sh`、`python3`、PowerShell 等，选无需额外安装就能跑的实现。
+- 已有入口且当前环境能直接执行、契约满足时，继续复用，不因语言偏好重写。
+- 不要为了生成或运行这些脚本去安装 Python、bash、Node、包管理器或其他依赖。缺解释器时改用环境里已有的另一种可执行方式；都没有则停止并说明缺什么。
+- Unix 上已有可用 shell 时优先 shell；Windows 原生优先已有的 PowerShell。不要把 shell 脚本丢给无法执行它的环境。
+- 仅在当前环境已经具备对应解释器时，才使用 Python 3 标准库实现。跨平台需求本身不构成安装依赖的理由。
+- 逻辑名固定为 `activate` / `sync` / `bootstrap`；扩展名跟所选运行时走（`.sh`、`.py` 或 `.ps1`）。
 - 先有可用的 `activate`，再生成 `sync` 和 `bootstrap`。
 - 项目自举入口是 skill：`<repo>/.agents/skills/bootstrap-skills/SKILL.md`。写清执行逻辑即可，不要求附带跨环境脚本。
 - `AGENTS.md` 必须写死执行动作：立即读取并执行 `.agents/skills/bootstrap-skills/SKILL.md`。禁止只写“使用 bootstrap-skills”而不给出动作。
@@ -152,7 +155,7 @@
 初始化某个业务仓时，由本 skill 生成，不手写变体：
 
 1. 生成项目 skill `<repo>/.agents/skills/bootstrap-skills/SKILL.md`。`name` 必须是 `bootstrap-skills`。`description` 只写执行自举，并与本 skill 的「生成」触发词错开。
-2. 把本节 bootstrap 流程写成该 skill 可独立执行的步骤，包括：定位/克隆源仓、缺脚本则按本契约生成、activate、版本一致则跳过、已有 profile 不降级、离线则停止并沿用项目现有文件。步骤里不要写“去读 skill-maintenance/references”。
+2. 把本节 bootstrap 流程写成该 skill 可独立执行的步骤，包括：定位/克隆源仓、缺脚本则按本契约生成（优先用当前环境已能直接执行的脚本，不安装依赖）、activate、版本一致则跳过、已有 profile 不降级、离线则停止并沿用项目现有文件。步骤里不要写“去读 skill-maintenance/references”。
 3. `AGENTS.md` 不存在则新建；已存在则只补上或改写自举行，其余内容不动。自举行必须写死执行动作，例如：`~/.agents/skills/.version` 不存在，或需要同步最新 skills 时，立即读取并执行 `.agents/skills/bootstrap-skills/SKILL.md`；离线则直接遵循本文件与 `.agents/skills/`。
 4. 项目专属 skill 只留在该仓 `.agents/skills/`，不写入 `~/.agents/skills/`。`bootstrap-skills` 与 `AGENTS.md` 自举行需要提交进项目仓，云端才能自举。
 
@@ -163,45 +166,3 @@
 - 版本一致时不 fetch。
 - 按 `AGENTS.md` 的写死动作执行 `bootstrap-skills` 后，全局 skills 可用。
 
-## 6. 按需体检
-
-不建常驻校验脚本。按下面检查项直接核对；需要批量扫描时，再按当前系统临时生成一次性命令，用完即弃。
-
-### 范围
-
-先定位源仓 `skills/`：环境变量 `AGENTS_REPO`，否则从 `~/.agents/skills/` 里已有链接反推。
-
-扫描这些根目录，跳过名字以 `.` 开头的项：
-
-- 源仓下每个分组目录（找不到源仓时，退回扫描 `~/.agents/skills/`）
-- 当前项目的 `.agents/skills/`（若存在）
-
-每个 skill 是一个目录，入口文件必须是 `SKILL.md`。
-
-### 检查项
-
-对每个 skill 目录：
-
-1. 缺少 `SKILL.md` → 报缺文件，停止检查该目录。
-2. frontmatter 的 `name` 为空，或不等于目录名 → 报 name 异常。
-3. 缺少 `description` → 报缺字段。
-4. `description` 去掉引号后明显偏长（参考：超过约 140 字）→ 报偏长。这是提示，不是硬失败。
-5. **同一作用域内**重名（全局分组之间算同一作用域；项目内算另一作用域）。全局与项目同名不算重名，项目版优先。
-6. 正文相对链接（忽略代码块、`http`/`https`、`~`、绝对路径、锚点、`mailto:`）指向的文件不存在 → 报死链。相对路径按该 skill 目录解析。
-7. 正文疑似写死行号（如 `#L12`、`file.py:34`）→ 报提示。IP:端口、版本号不算行号，需人工排除误报。
-
-对本机 `~/.agents/skills/`：
-
-8. 链接存在但目标不存在 → 报悬空链接。
-9. 不是链接、却是真实目录 → 报未入库游离目录。点文件和状态文件（如 `.version`）忽略。项目自举 skill 只应出现在项目 `.agents/skills/`。
-
-人工补查：
-
-10. `~/.claude/skills` 若存在，应指向 `~/.agents/skills`。
-11. 抽查 `description` 是否一句多命中，尤其是升级/SSH/发版这类近义 skill，以及 `skill-maintenance` 与 `bootstrap-skills`。
-
-### 输出
-
-逐条打印问题，最后给出扫描到的 skill 数量。没有问题也要明确说检查完成。
-
-发现问题先修再同步；误报在答复里说明，不为此改 skill。

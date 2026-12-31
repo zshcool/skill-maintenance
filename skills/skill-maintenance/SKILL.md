@@ -7,21 +7,9 @@ description: 维护、新增、重构、迁移与体检 Agent Skill。生成项�
 
 只写跨项目通用的方法与判据；仓库专属约定看项目 `AGENTS.md` / 文档索引。不重复建同名 skill（确有大量差异时，项目版只写差异并指回本文件）。
 
-日常改 skill 只读本文件。初始化、换系统、生成脚本/项目自举 skill 或体检时，再读 [references/toolchain.md](references/toolchain.md)。
+日常改 skill 只读本文件。初始化、换系统、生成脚本或项目自举时，读 [references/toolchain.md](references/toolchain.md)。核对分组、发现面或体检时，读 [references/governance.md](references/governance.md)。
 
-## 维护闭环
-
-全局 skill 只改源仓，不在 `~/.agents/skills/` 里建真实目录。
-
-1. **源仓是真源**：`<agents-repo>`（可由 `~/.agents/skills/` 链接反推，或由 `AGENTS_REPO` 指定）按环境分组存放全局 skill。
-2. **activate 负责安装**：按 `profiles.json` 把对应分组装到 `~/.agents/skills/`，并写入 `.version`（Git short SHA）。
-3. **sync 负责同步**：改完后刷新本机安装、提交并推送。
-4. **bootstrap 负责自举**：新环境或项目接入时拉齐全局 skill；`.version` 一致则跳过，已有 profile 不降级。
-5. **项目 skill 隔离**：只放 `<repo>/.agents/skills/`，不写进全局目录；同名时项目版优先。
-
-对外分享以本 skill 与 [references/toolchain.md](references/toolchain.md) 为准。`activate` / `sync` / `bootstrap` 是按环境生成的产物：入口缺失或当前系统跑不了时按契约生成，放到 `<agents-repo>/scripts/` 后复用。
-
-本 skill 负责生成；项目里的 `bootstrap-skills` 负责执行自举。生成后的 `bootstrap-skills` 自带完整步骤，运行时不再回读本 skill 的 references。
+全局 skill 只改源仓 `<agents-repo>`，不在 `~/.agents/skills/` 里建真实目录。项目 skill 只放 `<repo>/.agents/skills/`，同名时项目版优先。全局改完跑源仓 sync 入口。
 
 ## 1. 该不该写 skill
 
@@ -52,15 +40,13 @@ description: 维护、新增、重构、迁移与体检 Agent Skill。生成项�
 
 1. **先读后改**：先查 `<agents-repo>/skills/*`、项目 `.agents/skills` 与 `AGENTS.md`，优先改已有或合并，避免同主题多份。
 2. **查路由与引用**：调整 `description` 避免一句多命中；改名/移动/删除后全仓 grep 更新所有引用；与代码冲突时以代码为准，先确认再改。
-3. **同步生效**：全局改完跑源仓 sync 入口；云端通过挂载 `<owner>/personal-agents` 自动加载 `common` + `cloud`。
-4. **初始化与自举**：仅在源仓缺脚本、现有脚本不能在当前系统运行、新环境首次启用、或给项目接入自举时，读取 [references/toolchain.md](references/toolchain.md)。不手写变体，不把其他系统的脚本直接拷过来。已有入口且当前系统能执行、契约满足时直接复用。
-   - 源仓入口按需生成到 `<agents-repo>/scripts/`。
-   - 项目自举生成到 `<repo>/.agents/skills/bootstrap-skills/`，并在 `<repo>/AGENTS.md` 写死执行动作：未初始化（`~/.agents/skills/.version` 不存在）或需同步最新 skills 时，立即读取并执行 `.agents/skills/bootstrap-skills/SKILL.md`；离线时直接遵循 `AGENTS.md` 与 `.agents/skills/`。
-5. **按需体检**：改动后读 [references/toolchain.md](references/toolchain.md) 的体检节，按检查项核对，再人工抽查 `.claude/skills` 链接与路由重叠。
+3. **同步生效**：全局改完跑源仓 sync 入口。
+4. **初始化与自举**：仅在源仓缺脚本、现有脚本不能在当前系统运行、新环境首次启用、或给项目接入自举时，读取 [references/toolchain.md](references/toolchain.md)。
+5. **按需体检**：改动后读 [references/governance.md](references/governance.md) 的体检节，按检查项核对。
 
 ## 5. Checklist
 
 - [ ] 归属与分组正确，无敏感信息入库，不复述 `AGENTS.md` / 文档。
 - [ ] 目录名 = `name`，`description` 精简无路由冲突，正文有步骤/红线且未写死行号。
 - [ ] 移动/改名/删除后已全仓更新引用；与代码冲突处已以代码为准确认。
-- [ ] 已跑当前系统的 activate / sync 入口刷新安装与 `.version`，体检通过并已提交推送。
+- [ ] 已跑源仓 sync，体检通过并已提交推送。
