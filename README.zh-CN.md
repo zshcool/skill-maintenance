@@ -27,7 +27,8 @@
 ## 前提条件
 
 - 一个管理全局 skill 的 Git 仓库：包含 `profiles.json`（如 `cloud` → `common` + `cloud`）、`skills/` 和 `rules/`；缺少 `scripts/` 时由 skill 按 [toolchain.md](skills/skill-maintenance/references/toolchain.md) 生成。
-- 各环境有 Git 访问权限：跑 `sync` 的机器需要免交互 push，云环境需要仓库读权限。支持私有仓库，认证说明在 [SKILL.md](skills/skill-maintenance/SKILL.md) 与 [toolchain.md](skills/skill-maintenance/references/toolchain.md)。
+- 各环境有 Git 访问权限：跑 `sync` 的机器需要免交互 push，云环境需要仓库读权限。支持私有仓库，认证说明在 [toolchain.md](skills/skill-maintenance/references/toolchain.md)。
+- 状态文件 `~/.agents/.personal-agents-profile` 是为兼容已有安装保留的历史文件名，并不要求 Git 仓库必须叫 `personal-agents`。
 - Agent 能发现本 skill（按下方安装，或挂载 Git 仓库）。
 
 ## 安装本 skill

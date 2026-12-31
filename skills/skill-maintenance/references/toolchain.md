@@ -6,6 +6,27 @@ This file is the on-demand appendix to [SKILL.md](../SKILL.md). For day-to-day s
 
 This skill generates scripts; the project's `bootstrap-skills` runs bootstrap. The generated `bootstrap-skills` includes complete steps and does not read this file again at runtime. When onboarding a project, hard-code the action in `<repo>/AGENTS.md`: when uninitialized (`~/.agents/skills/.version` does not exist) or when the latest skills need syncing, immediately read and execute `.agents/skills/bootstrap-skills/SKILL.md`; when offline, follow `AGENTS.md` and `.agents/skills/` directly.
 
+## 0. First-time initialization (AI-guided)
+
+If the user is new, or the setup is not initialized (no `<agents-repo>`, `profiles.json`, `scripts/`, or `~/.agents/skills/.version`), guide the user through initialization instead of assuming an existing layout:
+
+1. **Inspect first without writing**: check `AGENTS_REPO` / `PERSONAL_AGENTS_DIR`, existing links under `~/.agents/skills/`, the current repo for `profiles.json` / `skills/` / `scripts/`, and where this skill is installed. Summarize what you found.
+2. **Read this file in full** before generating or editing scripts. For private repos, follow "Private repo access" below.
+3. **Ask only what cannot be inferred**:
+   - Use a new Git repo, an existing repo, or the current repo?
+   - Which environments / profiles are needed (`mac-work`, `mac-personal`, `linux-work`, `cloud`, etc.)?
+   - Which existing skills belong to which group, and does any project need bootstrap onboarding?
+   - Git remote and private-repo auth if cloud or sync is needed.
+4. **Create the minimal layout**:
+   - `<agents-repo>/profiles.json` with the needed profiles (at least a `cloud` profile if cloud will be used)
+   - `<agents-repo>/skills/<group>/<kebab>/SKILL.md` and `rules/<group>/` as needed
+   - generate `scripts/activate`, `scripts/sync`, and `scripts/bootstrap` per this contract for the current runtime; install no dependencies
+   - commit the `<agents-repo>/.agents/skills/` cloud manifest when a `cloud` profile exists
+5. **Verify before declaring done**: run `activate --list`, then `activate <profile>` (or `--dry-run` first) and the `bootstrap` skip path; confirm `~/.agents/skills/<name>` links point to the Git repo, `~/.agents/.personal-agents-profile` is written, and `.version` equals the Git repo short SHA. Report the final profile, Git repo path, `.version`, and next step.
+6. **Never commit secrets**; keep tokens, cookies, and keys in environment variables or credential stores. If auth fails, report the missing auth setup instead of retrying blindly.
+
+The profile state file is named `~/.agents/.personal-agents-profile` for compatibility with existing installs. It is a historical filename, not a requirement that the Git repo be named `personal-agents`.
+
 ## 1. When to generate
 
 1. Determine the current runtime: `darwin` / `linux` / `windows`. Treat WSL and Git Bash sessions as `linux`.
@@ -61,7 +82,7 @@ Unknown profile -> non-zero exit.
 | `~/.agents/skills/<name>` | Points to the matching skill directory in the Git repo (or a managed copy) |
 | `~/.agents/rules/<name>` | Points to the matching rule file in the Git repo (or a managed copy) |
 | `<agents-repo>/.agents/skills/<name>` | Only when the repo is writable and a `cloud` profile exists: relative link to that skill root, so the cloud discovers only `common` + `cloud`. The skill root may be one level below the group entry |
-| `~/.agents/.personal-agents-profile` | Current profile name, one line |
+| `~/.agents/.personal-agents-profile` | Current profile name, one line. Historical filename kept for existing installs; the Git repo does not need to be named `personal-agents` |
 | `~/.agents/skills/.version` | `git rev-parse --short HEAD`; write `unknown` on failure |
 | `~/.agents/skills/.src_path` | Canonical absolute path to the `<agents-repo>` Git repo root, one line |
 
