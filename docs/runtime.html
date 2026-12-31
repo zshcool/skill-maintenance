@@ -1,646 +1,790 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Skill 工具链工作原理</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #dfe8ec;
-      --paper: #f4f8f9;
-      --ink: #17303a;
-      --muted: #4d6570;
-      --line: #c5d3da;
-      --board: #12202a;
-      --board-2: #1b2d39;
-      --board-3: #243844;
-      --accent: #1f7a74;
-      --common: #2a9d8f;
-      --macos: #3d7ea6;
-      --work: #c4842a;
-      --cloud: #b85c38;
-      --text: 1rem;
-      --heading: 1.25rem;
-      --small: 0.875rem;
-      --display: clamp(2rem, 4.2vw, 2.8rem);
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>skill-maintenance How It Works</title>
+<style>
+:root {
+  --bg: #f1f4ef;
+  --surface: #fbfcf9;
+  --ink: #10211c;
+  --muted: #52655d;
+  --line: #d2dbd3;
+  --accent: #0d7159;
+  --board: #11221d;
+  --board-line: rgba(255, 255, 255, 0.12);
+  --board-muted: #a9bfb4;
+  --teal: #4fd1b0;
+  --brick: #e57a5f;
+  --steel: #8faecf;
+  --amber: #e0aa62;
+  --fs-small: 0.875rem;
+  --fs-body: 1rem;
+  --sans: "Avenir Next", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Menlo", "Consolas", monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      background:
-        linear-gradient(180deg, #eaf1f4 0, var(--bg) 220px),
-        var(--bg);
-      color: var(--ink);
-      font-family: "IBM Plex Sans", "PingFang SC", "Noto Sans SC", sans-serif;
-      font-size: var(--text);
-      line-height: 1.55;
-    }
-    a { color: var(--accent); }
-    code, .mono {
-      font-family: "IBM Plex Mono", ui-monospace, monospace;
-      font-size: 0.92em;
-    }
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--fs-body)/1.65 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+code { font-family: var(--mono); font-size: 0.94em; }
+:focus-visible { outline: 2px solid #2b9c7f; outline-offset: 2px; }
 
-    .wrap { width: min(1120px, calc(100% - 28px)); margin: 0 auto; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #0d1c18;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.topbar-inner {
+  width: min(1240px, calc(100% - 40px));
+  margin: 0 auto;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.brand {
+  color: #fff;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.topnav { display: flex; align-items: center; gap: 18px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.topnav::-webkit-scrollbar { display: none; }
+.topnav a {
+  color: #b6c8be;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.16s var(--ease);
+}
+.topnav a:hover, .topnav a:focus-visible { color: #fff; }
 
-    header.mast {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: var(--paper);
-      border-bottom: 1px solid var(--line);
-    }
-    .mast-inner {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 14px 0;
-    }
-    .brand {
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--ink);
-      text-decoration: none;
-    }
-    nav { display: flex; flex-wrap: wrap; gap: 14px; }
-    nav a {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: var(--small);
-      font-weight: 500;
-    }
+main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56px; }
 
-    main { padding: 28px 0 72px; }
-    h1 {
-      margin: 0 0 8px;
-      font-size: var(--display);
-      line-height: 1.12;
-      letter-spacing: -0.04em;
-    }
-    h2 {
-      margin: 42px 0 12px;
-      font-size: var(--heading);
-      letter-spacing: -0.02em;
-      scroll-margin-top: 84px;
-    }
-    section { scroll-margin-top: 84px; }
-    .lead { margin: 0 0 18px; color: var(--muted); max-width: 62ch; }
-    .caption { margin: 10px 0 0; color: var(--muted); font-size: var(--small); }
+.page-head { padding: 36px 0 26px; }
+.page-head h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.9rem, 3.6vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.page-head p { margin: 0; max-width: 60ch; color: var(--muted); line-height: 1.7; }
 
-    .board {
-      background:
-        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
-        var(--board);
-      background-size: 24px 24px, 24px 24px, auto;
-      color: #e7eef2;
-      padding: 20px;
-    }
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 8px;
+  margin: 16px 0 0;
+}
+.meta-node {
+  flex: none;
+  white-space: nowrap;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: #2e413a;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+.meta-node code { color: var(--ink); font-weight: 600; }
+.meta-arrow { color: var(--accent); font-size: var(--fs-small); line-height: 1; }
 
-    .band {
-      background: var(--board-2);
-      padding: 14px;
-    }
-    .drop {
-      display: flex;
-      justify-content: center;
-      padding: 8px 0;
-    }
-    .band-label {
-      margin: 0 0 10px;
-      color: #9fb3be;
-      font-size: var(--small);
-    }
-    .chips, .pipe, .surfaces, .groups, .ends {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .chip, .node, .group, .surface, .end, .step, .gate, .out {
-      border-radius: 3px;
-    }
-    .chip, .node {
-      background: var(--board-3);
-      color: #f4f8fa;
-      padding: 8px 12px;
-      font-size: var(--small);
-      font-weight: 600;
-    }
-    .chip.hot, .node.hot, .step.hot, .out.go {
-      background: var(--accent);
-    }
+.section { padding: 34px 0 38px; border-top: 1px solid var(--line); }
+.sec-head { margin-bottom: 16px; }
+.sec-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.sec-head p { margin: 0; color: var(--muted); font-size: var(--fs-body); line-height: 1.65; }
 
-    .arrow-down, .arrow-right {
-      color: #7f97a3;
-      font-size: var(--small);
-      line-height: 1;
-    }
-    .arrow-down::before { content: "↓"; }
-    .arrow-right::before { content: "→"; }
+.board {
+  padding: 18px 20px 20px;
+  border-radius: 4px;
+  background-color: var(--board);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: #eef4ef;
+}
+.board-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-bottom: 12px;
+}
+.board-bar p { margin: 0; color: var(--board-muted); font-size: var(--fs-small); line-height: 1.5; }
+.board-bar strong { color: #fff; font-weight: 600; }
 
-    .arch {
-      display: grid;
-      gap: 0;
-      justify-items: center;
-    }
-    .source {
-      width: min(100%, 560px);
-      background: var(--board-2);
-      border: 1px solid #35505e;
-      padding: 14px;
-    }
-    .source h3, .surface h3, .end h3, .gate h3, .out h3 {
-      margin: 0 0 10px;
-      font-size: var(--text);
-      font-weight: 700;
-    }
-    .groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .group {
-      min-height: 84px;
-      padding: 10px;
-      color: #fff;
-    }
-    .group b { display: block; font-size: var(--small); }
-    .group span { display: block; margin-top: 18px; font-size: var(--small); opacity: 0.9; }
-    .group.common { background: var(--common); }
-    .group.macos { background: var(--macos); }
-    .group.work { background: var(--work); }
-    .group.cloud { background: var(--cloud); }
-    .group.off { opacity: 0.28; filter: grayscale(0.4); }
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--board-line);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.seg button {
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #b8cbc1;
+  font: 600 var(--fs-small)/1.4 var(--sans);
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+.seg button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.seg button[aria-pressed="true"] { background: #eef5f0; color: #0f201b; }
 
-    .filter {
-      width: min(100%, 320px);
-      margin-top: 0;
-      background: var(--board-3);
-      padding: 12px 14px;
-      text-align: center;
-    }
-    .filter small { display: block; color: #9fb3be; font-size: var(--small); }
-    .filter strong { display: block; margin-top: 4px; font-size: var(--text); }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.diagram {
+  display: block;
+  width: 100%;
+  min-width: 940px;
+  height: auto;
+  font-family: var(--sans);
+}
+.diagram text { fill: #e9f2ec; }
+.diagram .mono { font-family: var(--mono); }
+.diagram .node-box { fill: #152a24; stroke: #33524a; stroke-width: 1.2; }
+.diagram .node-box.dashed { fill: #12231e; stroke-dasharray: 5 5; }
+.diagram .node-title { font-size: 17px; font-weight: 700; fill: #f5faf7; }
+.diagram .node-sub { font-size: 13px; fill: #aac0b5; }
+.diagram .node-sub.small { font-size: 12px; }
+.diagram .node-path { font-family: var(--mono); font-size: 13px; fill: #8fdcc7; }
+.diagram .node-accent { font-size: 13.5px; font-weight: 600; fill: #7be0c2; }
+.diagram .agent-title { font-size: 15px; font-weight: 700; fill: #f5faf7; }
+.diagram .agent-sub { font-size: 12px; fill: #aac0b5; }
+.diagram .arrow { fill: none; stroke-width: 2; stroke-linecap: round; }
+.diagram .arrow.teal { stroke: #4fd1b0; }
+.diagram .arrow.brick { stroke: #e57a5f; }
+.diagram .arrow.steel { stroke: #8faecf; }
+.diagram .arrow.amber { stroke: #e0aa62; }
+.diagram .arrow.grey { stroke: #7b9890; }
+.diagram .arrow.dashed { stroke-dasharray: 4 5; }
+.diagram .arrow-label { font-size: 12.5px; fill: #a9c0b5; }
+.diagram .arrow-label.teal { fill: #7be0c2; font-weight: 600; }
+.diagram .arrow-label.brick { fill: #e8a18e; }
+.diagram .arrow-label.steel { fill: #b7cde3; }
+.diagram .arrow-label.amber { fill: #e6bd80; font-weight: 600; }
+.diagram .arrow-label.mono { font-family: var(--mono); font-size: 11.5px; }
+.diagram .group-row { transition: opacity 0.18s var(--ease); }
+.diagram .group-row.off { opacity: 0.38; }
 
-    .fork {
-      width: min(100%, 920px);
-      height: 36px;
-    }
-    .fork svg { display: block; width: 100%; height: 36px; }
+.scroll-hint {
+  display: none;
+  margin: 0 0 8px;
+  color: #9fb8ad;
+  font-size: var(--fs-small);
+  text-align: center;
+}
+.figure-note { margin: 12px 0 0; color: var(--muted); font-size: var(--fs-small); line-height: 1.7; }
+.board .figure-note { color: #a9bfb4; }
 
-    .surfaces {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 12px;
-    }
-    .surface {
-      background: var(--board-2);
-      padding: 14px;
-      min-height: 132px;
-    }
-    .surface.local { box-shadow: inset 3px 0 0 var(--macos); }
-    .surface.remote { box-shadow: inset 3px 0 0 var(--cloud); }
-    .surface.project { box-shadow: inset 3px 0 0 #7f97a3; }
-    .surface p, .end p, .gate p, .out p, .step p {
-      margin: 0;
-      color: #c5d3da;
-      font-size: var(--small);
-    }
-    .surface .path, .end .path {
-      margin: 0 0 8px;
-      color: #f4f8fa;
-      font-weight: 600;
-    }
+/* Horizontal pipelines */
+.pipe {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-width: 880px;
+  padding-top: 2px;
+}
+.pipe-node {
+  --n: #4fd1b0;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 13px 14px;
+  border: 1px solid var(--board-line);
+  border-top: 3px solid var(--n);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.045);
+}
+.pipe-step {
+  color: #8fdcc7;
+  font-family: var(--mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.pipe-node strong { color: #fff; font-size: var(--fs-body); font-weight: 700; line-height: 1.4; }
+.pipe-node p {
+  margin: 0;
+  color: #b7cbc1;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.pipe-node[data-tone="skip"] { background: rgba(79, 209, 176, 0.09); }
+.pipe-node[data-tone="act"] { --n: #e0aa62; background: rgba(224, 170, 98, 0.08); }
+.pipe-arrow {
+  flex: 0 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6f8f84;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.pipe-arrow::before { content: "→"; }
+.pipe-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--board-line);
+}
+.pipe-notes p { margin: 0; color: #a9bfb4; font-size: var(--fs-small); line-height: 1.6; }
+.pipe-notes strong { color: #f0b6a5; font-weight: 700; margin-right: 6px; }
 
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px 18px;
-      margin: 10px 0 0;
-      font-size: var(--small);
-      color: var(--muted);
-    }
-    .swatch {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      margin-right: 6px;
-      vertical-align: -1px;
-    }
+/* Bootstrap pipeline */
+.boot-pipe { min-width: 900px; }
+.boot-pipe .pipe-node { min-height: 156px; }
+.pipe-kicker {
+  color: #8fdcc7;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.boot-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-left: 3px solid var(--teal);
+  border-radius: 2px;
+  background: rgba(79, 209, 176, 0.09);
+}
+.boot-result[data-tone="act"] { border-left-color: var(--amber); background: rgba(224, 170, 98, 0.08); }
+.boot-result span { color: #8fdcc7; font-size: var(--fs-small); font-weight: 700; }
+.boot-result[data-tone="act"] span { color: #e6bd80; }
+.boot-result p { margin: 0; color: #eaf4ee; font-size: var(--fs-body); line-height: 1.6; }
 
-    .seg {
-      display: inline-flex;
-      flex-wrap: wrap;
-      border: 1px solid var(--line);
-      background: #fff;
-      margin: 0 0 12px;
-    }
-    .seg button {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font: inherit;
-      font-size: var(--small);
-      font-weight: 600;
-      padding: 8px 14px;
-      cursor: pointer;
-    }
-    .seg button[aria-pressed="true"] {
-      background: var(--ink);
-      color: #fff;
-    }
+.footer { border-top: 1px solid var(--line); background: #e8ede8; }
+.footer-inner {
+  width: min(1240px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 20px 0 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 1.75;
+}
+.footer p { margin: 0; }
+.footer a { color: var(--ink); text-decoration-color: #9fb2a8; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
-    .flow-board { display: grid; gap: 14px; justify-items: stretch; }
-    .flow-board .filter { justify-self: center; }
-    .flow-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .lanes {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .lane {
-      background: var(--board-2);
-      padding: 14px;
-      min-height: 120px;
-    }
-    .lane.local { box-shadow: inset 3px 0 0 var(--macos); }
-    .lane.remote { box-shadow: inset 3px 0 0 var(--cloud); }
-    .lane h3 { margin: 0 0 10px; font-size: var(--text); }
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill {
-      padding: 4px 8px;
-      color: #fff;
-      font-size: var(--small);
-      font-weight: 600;
-    }
-
-    .sync {
-      display: grid;
-      gap: 10px;
-    }
-    .sync-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      align-items: stretch;
-    }
-    .sync-row.back {
-      grid-template-columns: 1.4fr 1fr 1fr 1fr;
-    }
-    .step {
-      background: var(--board-3);
-      padding: 12px;
-      min-height: 84px;
-    }
-    .step b { display: block; margin-bottom: 6px; }
-    .ends {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .end {
-      background: var(--board-2);
-      border: 1px solid #35505e;
-      padding: 12px;
-    }
-
-    .boot {
-      display: grid;
-      gap: 10px;
-      justify-items: center;
-    }
-    .gate, .out {
-      width: min(100%, 420px);
-      background: var(--board-3);
-      padding: 12px 14px;
-    }
-    .out.go { width: min(100%, 420px); }
-    .branch {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .branch.tight { margin-top: 10px; }
-    .branch .boot { width: 100%; }
-    .branch .out, .branch .gate { width: 100%; }
-    .out.stop { box-shadow: inset 3px 0 0 var(--cloud); background: var(--board-2); }
-    .out.skip { box-shadow: inset 3px 0 0 var(--common); background: var(--board-2); }
-    .tag {
-      display: inline-block;
-      margin-bottom: 6px;
-      color: #9fb3be;
-      font-size: var(--small);
-      font-weight: 600;
-    }
-
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 18px 0 36px;
-      color: var(--muted);
-      font-size: var(--small);
-    }
-
-    @media (max-width: 800px) {
-      .mast-inner { flex-direction: column; align-items: flex-start; }
-      h2, section { scroll-margin-top: 124px; }
-      .board { padding: 12px; }
-      .groups, .flow-groups, .surfaces, .lanes, .sync-row, .sync-row.back, .ends, .branch {
-        grid-template-columns: 1fr;
-      }
-      .fork { display: none; }
-      .group { min-height: 64px; }
-      .group span { margin-top: 8px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-    }
-  </style>
+@media (max-width: 760px) {
+  .topbar-inner, main, .footer-inner { width: calc(100% - 28px); }
+  .page-head { padding: 26px 0 20px; }
+  .page-head h1 { font-size: 1.6rem; }
+  .meta-strip { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 5px; }
+  .section { padding: 28px 0 32px; }
+  .board { padding: 14px 12px 16px; }
+  .scroll-hint { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+</style>
 </head>
 <body>
-  <header class="mast">
-    <div class="wrap mast-inner">
-      <a class="brand" href="#top">Skill 工具链</a>
-      <nav>
-        <a href="#layers">两层结构</a>
-        <a href="#arch">架构</a>
-        <a href="#flow">分流</a>
-        <a href="#sync">同步</a>
-        <a href="#boot">自举</a>
-      </nav>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">skill-maintenance</a>
+    <nav class="topnav" aria-label="Page navigation">
+      <a href="#arch">Architecture</a>
+      <a href="#flow">Data flow</a>
+      <a href="#sync">sync</a>
+      <a href="#bootstrap">Bootstrap</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="page-head">
+    <h1>skill-maintenance: How It Works</h1>
+    <p>A single source of truth, flowing through profiles, links, and version numbers to three discovery surfaces: local, cloud, and project.</p>
+    <div class="meta-strip" aria-label="How the skill itself is triggered">
+      <span class="meta-node">Read <code>SKILL.md</code> criteria</span>
+      <span class="meta-arrow" aria-hidden="true">→</span>
+      <span class="meta-node">Read <code>toolchain.md</code> when needed</span>
+      <span class="meta-arrow" aria-hidden="true">→</span>
+      <span class="meta-node">Generate 3 scripts when missing</span>
+      <span class="meta-arrow" aria-hidden="true">→</span>
+      <span class="meta-node">Scripts drive the data flow below</span>
     </div>
-  </header>
+  </div>
 
-  <main id="top" class="wrap">
-    <h1>一份真源，三条发现面</h1>
-    <p class="lead">日常只改源仓。下面用架构和数据流说明分组如何被过滤，本地和云端为何看见不同 skill。</p>
-
-    <section id="layers">
-      <h2>日常入口薄，内部装配厚</h2>
-      <div class="board">
-        <div class="band">
-          <p class="band-label">日常看到的</p>
-          <div class="chips">
-            <div class="chip">改源仓里的 skill</div>
-            <div class="chip">同步一次</div>
-            <div class="chip">新环境自举一次</div>
-            <div class="chip">项目 skill 留在项目仓</div>
-          </div>
+  <section class="section" id="arch">
+    <div class="sec-head">
+      <h2>Architecture: one source, three discovery surfaces</h2>
+      <p>Switch profiles to see which groups enter the local discovery surface.</p>
+    </div>
+    <div class="board">
+      <div class="board-bar">
+        <div class="seg" role="group" aria-label="Choose a profile">
+          <button type="button" data-profile="mac-work" aria-pressed="true">mac-work</button>
+          <button type="button" data-profile="mac-personal" aria-pressed="false">mac-personal</button>
+          <button type="button" data-profile="linux-work" aria-pressed="false">linux-work</button>
+          <button type="button" data-profile="cloud" aria-pressed="false">cloud</button>
         </div>
-        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
-        <div class="band">
-          <p class="band-label">内部实际在转的</p>
-          <div class="chips">
-            <div class="chip hot">按身份选分组</div>
-            <div class="chip hot">装配两套发现面</div>
-            <div class="chip hot">链接指向真源</div>
-            <div class="chip hot">用 SHA 决定跳过</div>
-            <div class="chip hot">保住已有本机身份</div>
-          </div>
-        </div>
+        <p id="profile-note">Local: 4 groups, 24 skills</p>
       </div>
-    </section>
 
-    <section id="arch">
-      <h2>架构：真源在上，发现面在下</h2>
-      <div class="board arch">
-        <div class="source">
-          <h3>源仓真源 · agents-repo / skills</h3>
-          <div class="groups">
-            <div class="group common"><b>common</b><span>全环境</span></div>
-            <div class="group macos"><b>local-macos</b><span>本机</span></div>
-            <div class="group work"><b>work</b><span>内网</span></div>
-            <div class="group cloud"><b>cloud</b><span>云端</span></div>
-          </div>
-        </div>
-        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
-        <div class="filter">
-          <small>身份过滤 · profiles.json</small>
-          <strong>当前 profile 选出分组</strong>
-        </div>
-        <div class="fork" aria-hidden="true">
-          <svg viewBox="0 0 920 36" preserveAspectRatio="none">
-            <path d="M460 0 V12 H153 V36" fill="none" stroke="#3d7ea6" stroke-width="2"/>
-            <path d="M460 0 V12 H767 V36" fill="none" stroke="#b85c38" stroke-width="2"/>
-            <path d="M460 0 V36" fill="none" stroke="#7f97a3" stroke-width="2"/>
-          </svg>
-        </div>
-        <div class="surfaces">
-          <article class="surface local">
-            <h3>本地发现面</h3>
-            <p class="path mono">~/.agents/skills</p>
-            <p>按 profile 链到对应分组，并记下 profile 与 .version。</p>
+      <p class="scroll-hint">← Swipe horizontally to see the full diagram →</p>
+      <div class="scroll-x">
+        <svg class="diagram" viewBox="0 0 1120 540" role="img" aria-labelledby="arch-title arch-desc">
+          <title id="arch-title">Architecture data flow: source repo assembled by profile into three discovery surfaces</title>
+          <desc id="arch-desc">The four source repo groups are linked by profiles.json and activate into local ~/.agents/skills; common and cloud form the cloud discovery surface through relative links; the business repo .agents/skills is the project discovery surface directly.</desc>
+          <defs>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#4fd1b0"/></marker>
+            <marker id="arr-brick" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#e57a5f"/></marker>
+            <marker id="arr-steel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#8faecf"/></marker>
+            <marker id="arr-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7b9890"/></marker>
+          </defs>
+
+          <!-- source repo -->
+          <rect class="node-box" x="40" y="50" width="230" height="310" rx="8"/>
+          <text x="58" y="82" class="node-title">Source of truth</text>
+          <text x="58" y="104" class="node-path">&lt;agents-repo&gt;/skills/</text>
+
+          <g class="group-row" data-group="common" style="--g:#0e7a63">
+            <rect x="58" y="122" width="194" height="42" rx="4" fill="#0f201b" stroke="var(--g)" stroke-opacity="0.7"/>
+            <rect x="58" y="122" width="4" height="42" rx="2" fill="var(--g)"/>
+            <text x="74" y="148" class="mono" font-size="14" font-weight="600">common</text>
+            <text x="238" y="148" class="node-sub small" text-anchor="end">11 skills</text>
+          </g>
+          <g class="group-row" data-group="local-macos" style="--g:#2b5ea8">
+            <rect x="58" y="172" width="194" height="42" rx="4" fill="#0f201b" stroke="var(--g)" stroke-opacity="0.7"/>
+            <rect x="58" y="172" width="4" height="42" rx="2" fill="var(--g)"/>
+            <text x="74" y="198" class="mono" font-size="14" font-weight="600">local-macos</text>
+            <text x="238" y="198" class="node-sub small" text-anchor="end">5 skills</text>
+          </g>
+          <g class="group-row" data-group="work" style="--g:#9a5b00">
+            <rect x="58" y="222" width="194" height="42" rx="4" fill="#0f201b" stroke="var(--g)" stroke-opacity="0.7"/>
+            <rect x="58" y="222" width="4" height="42" rx="2" fill="var(--g)"/>
+            <text x="74" y="248" class="mono" font-size="14" font-weight="600">work</text>
+            <text x="238" y="248" class="node-sub small" text-anchor="end">5 skills</text>
+          </g>
+          <g class="group-row" data-group="cloud" style="--g:#ac452c">
+            <rect x="58" y="272" width="194" height="42" rx="4" fill="#0f201b" stroke="var(--g)" stroke-opacity="0.7"/>
+            <rect x="58" y="272" width="4" height="42" rx="2" fill="var(--g)"/>
+            <text x="74" y="298" class="mono" font-size="14" font-weight="600">cloud</text>
+            <text x="238" y="298" class="node-sub small" text-anchor="end">3 skills</text>
+          </g>
+          <text x="58" y="342" class="node-sub small">Edit only here</text>
+
+          <!-- activate -->
+          <rect class="node-box" x="390" y="40" width="250" height="130" rx="8"/>
+          <text x="408" y="68" class="node-path">profiles.json</text>
+          <text x="408" y="96" id="svg-active-profile" class="mono" font-size="21" font-weight="700" fill="#f5faf7">mac-work</text>
+          <line x1="408" y1="110" x2="622" y2="110" stroke="#2c4740" stroke-width="1"/>
+          <text x="408" y="134" class="node-title">activate</text>
+          <text x="408" y="154" class="node-sub">Select groups, link, write state</text>
+
+          <!-- state files -->
+          <line x1="515" y1="170" x2="515" y2="186" class="arrow dashed grey" stroke-width="1.5" marker-end="url(#arr-grey)"/>
+          <rect class="node-box dashed" x="390" y="188" width="250" height="72" rx="6"/>
+          <text x="408" y="207" class="node-sub small">Write state files</text>
+          <text x="408" y="227" class="node-path" font-size="12">.personal-agents-profile</text>
+          <text x="408" y="246" class="node-path" font-size="12">.version = short SHA</text>
+
+          <!-- local discovery -->
+          <path d="M270 105 H390" class="arrow teal" marker-end="url(#arr-teal)"/>
+          <text x="330" y="95" class="arrow-label teal" text-anchor="middle">by profile</text>
+          <path d="M640 91 H710" class="arrow teal" marker-end="url(#arr-teal)"/>
+          <text x="675" y="81" class="arrow-label mono teal" text-anchor="middle">symlink</text>
+          <rect class="node-box" x="710" y="35" width="250" height="112" rx="8"/>
+          <text x="728" y="64" class="node-title">Local discovery</text>
+          <text x="728" y="86" class="node-path">~/.agents/skills/</text>
+          <text x="728" y="110" id="svg-local-count" class="node-accent">24 skills · mac-work</text>
+          <text x="728" y="131" class="node-sub small">Links point to source repo</text>
+          <path d="M960 91 H992" class="arrow teal" marker-end="url(#arr-teal)"/>
+          <rect class="node-box" x="992" y="56" width="110" height="70" rx="8"/>
+          <text x="1047" y="86" class="agent-title" text-anchor="middle">Local Agent</text>
+          <text x="1047" y="106" class="agent-sub" text-anchor="middle">profile chosen</text>
+
+          <!-- cloud discovery -->
+          <path d="M270 276 H710" class="arrow brick" marker-end="url(#arr-brick)"/>
+          <text x="490" y="290" class="arrow-label brick" text-anchor="middle">Fixed common + cloud, ignores profile</text>
+          <rect class="node-box" x="710" y="220" width="250" height="112" rx="8"/>
+          <text x="728" y="249" class="node-title">Cloud discovery</text>
+          <text x="728" y="271" class="node-path">&lt;agents-repo&gt;/.agents/skills/</text>
+          <text x="728" y="296" class="node-accent">14 skills fixed</text>
+          <text x="728" y="317" class="node-sub small">common + cloud relative links</text>
+          <path d="M960 276 H992" class="arrow brick" marker-end="url(#arr-brick)"/>
+          <rect class="node-box" x="992" y="241" width="110" height="70" rx="8"/>
+          <text x="1047" y="271" class="agent-title" text-anchor="middle">Cloud Agent</text>
+          <text x="1047" y="291" class="agent-sub" text-anchor="middle">fixed list</text>
+
+          <!-- project discovery -->
+          <rect class="node-box dashed" x="390" y="410" width="250" height="104" rx="8"/>
+          <text x="408" y="438" class="node-title">Project discovery</text>
+          <text x="408" y="460" class="node-path">&lt;repo&gt;/.agents/skills/</text>
+          <text x="408" y="483" class="node-sub small">Project-owned, bypasses activate</text>
+          <text x="408" y="501" class="node-sub small">Project version wins on conflict</text>
+          <path d="M640 462 H992" class="arrow steel" marker-end="url(#arr-steel)"/>
+          <text x="816" y="451" class="arrow-label steel" text-anchor="middle">Committed with project repo; visible to project Agent</text>
+          <rect class="node-box" x="992" y="427" width="110" height="70" rx="8"/>
+          <text x="1047" y="457" class="agent-title" text-anchor="middle">Project Agent</text>
+          <text x="1047" y="477" class="agent-sub" text-anchor="middle">in-project</text>
+        </svg>
+      </div>
+      <p class="figure-note">Real directories exist only in the source repo or project repo; local and cloud surfaces see links, not copies. Lists and counts reflect the current groups in this repo.</p>
+    </div>
+  </section>
+
+  <section class="section" id="flow">
+    <div class="sec-head">
+      <h2>Data flow: two channels from the source repo to environments</h2>
+      <p>The link channel makes edits visible on this machine immediately; the version channel aligns other environments via sync and bootstrap.</p>
+    </div>
+    <div class="board">
+      <p class="scroll-hint">← Swipe horizontally to see the full diagram →</p>
+      <div class="scroll-x">
+        <svg class="diagram" viewBox="0 0 1120 380" role="img" aria-labelledby="flow-title flow-desc">
+          <title id="flow-title">Maintenance data flow: link channel and version channel</title>
+          <desc id="flow-desc">Source edits enter the local discovery surface immediately via symlink; sync commits and pushes to the remote, then bootstrap on other environments compares versions and activates.</desc>
+          <defs>
+            <marker id="arr-teal-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#4fd1b0"/></marker>
+            <marker id="arr-amber-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#e0aa62"/></marker>
+          </defs>
+
+          <!-- source repo -->
+          <rect class="node-box" x="30" y="105" width="170" height="180" rx="8"/>
+          <text x="48" y="137" class="node-title">Source repo</text>
+          <text x="48" y="160" class="node-path">skills/</text>
+          <text x="48" y="180" class="node-path">rules/</text>
+          <text x="48" y="210" class="node-accent">Source of truth</text>
+          <rect x="48" y="226" width="22" height="8" rx="2" fill="#0e7a63"/>
+          <rect x="74" y="226" width="22" height="8" rx="2" fill="#2b5ea8"/>
+          <rect x="100" y="226" width="22" height="8" rx="2" fill="#9a5b00"/>
+          <rect x="126" y="226" width="22" height="8" rx="2" fill="#ac452c"/>
+          <text x="48" y="256" class="node-sub small">4 groups, edit here</text>
+
+          <!-- channel A: links -->
+          <text x="30" y="24" class="arrow-label teal">Channel A · Links (instant)</text>
+          <path d="M200 140 C 280 140, 280 73, 360 73" class="arrow teal" marker-end="url(#arr-teal-2)"/>
+          <text x="298" y="156" class="arrow-label teal" text-anchor="middle">symlink · instant</text>
+          <rect class="node-box" x="360" y="30" width="250" height="86" rx="8"/>
+          <text x="378" y="58" class="node-title">Local discovery</text>
+          <text x="378" y="80" class="node-path">~/.agents/skills/</text>
+          <text x="378" y="101" class="node-sub small">Links point to source files</text>
+          <path d="M610 73 H760" class="arrow teal" marker-end="url(#arr-teal-2)"/>
+          <text x="685" y="63" class="arrow-label" text-anchor="middle">read directly</text>
+          <rect class="node-box" x="760" y="30" width="170" height="86" rx="8"/>
+          <text x="845" y="70" class="agent-title" text-anchor="middle">Local Agent</text>
+          <text x="845" y="92" class="agent-sub" text-anchor="middle">edits visible now</text>
+
+          <!-- channel B: versions -->
+          <text x="240" y="232" class="arrow-label amber">Channel B · Versions (align)</text>
+          <path d="M200 275 C 220 275, 220 295, 240 295" class="arrow amber" marker-end="url(#arr-amber-2)"/>
+          <text x="218" y="266" class="arrow-label amber" text-anchor="middle">run</text>
+          <rect class="node-box" x="240" y="245" width="160" height="100" rx="8"/>
+          <text x="258" y="277" class="node-title mono">sync</text>
+          <text x="258" y="301" class="node-sub small">commit · pull · push</text>
+          <text x="258" y="320" class="node-sub small">refresh local twice</text>
+          <path d="M400 295 H460" class="arrow amber" marker-end="url(#arr-amber-2)"/>
+          <text x="430" y="284" class="arrow-label mono amber" text-anchor="middle">push</text>
+          <rect class="node-box" x="460" y="245" width="150" height="100" rx="8"/>
+          <text x="478" y="277" class="node-title">Git remote</text>
+          <text x="478" y="301" class="node-path">origin/main</text>
+          <text x="478" y="320" class="node-sub small">other envs pull</text>
+          <path d="M610 295 H670" class="arrow amber" marker-end="url(#arr-amber-2)"/>
+          <text x="640" y="284" class="arrow-label amber" text-anchor="middle">pull</text>
+          <rect class="node-box" x="670" y="245" width="160" height="100" rx="8"/>
+          <text x="688" y="277" class="node-title mono">bootstrap</text>
+          <text x="688" y="301" class="node-sub small">locate source repo</text>
+          <text x="688" y="320" class="node-sub small">compare profile / SHA</text>
+          <path d="M830 295 H890" class="arrow amber" marker-end="url(#arr-amber-2)"/>
+          <text x="860" y="284" class="arrow-label mono amber" text-anchor="middle">activate</text>
+          <rect class="node-box" x="890" y="240" width="200" height="108" rx="8"/>
+          <text x="908" y="273" class="node-title">Other environment</text>
+          <text x="908" y="297" class="node-path">~/.agents/skills/</text>
+          <text x="908" y="319" class="node-path" font-size="12">profile + .version</text>
+          <text x="908" y="337" class="node-sub small">aligned with source</text>
+        </svg>
+      </div>
+      <p class="figure-note">The local Agent reads links, so source edits take effect immediately. Other environments do not notice automatically; bootstrap decides whether to re-activate by profile and SHA.</p>
+    </div>
+  </section>
+
+  <section class="section" id="sync">
+    <div class="sec-head">
+      <h2>sync: six steps to align local, source repo, and remote</h2>
+      <p>Run <code>./scripts/sync.sh "message"</code> at the source repo root; the internal flow is below.</p>
+    </div>
+    <div class="board">
+      <p class="scroll-hint">← Swipe horizontally to see the full diagram →</p>
+      <div class="scroll-x">
+        <div class="pipe" aria-label="Internal sync steps">
+          <article class="pipe-node" style="--n:#4fd1b0">
+            <span class="pipe-step">1</span>
+            <strong>activate</strong>
+            <p>Read local profile<br>Refresh local links</p>
           </article>
-          <article class="surface project">
-            <h3>项目发现面</h3>
-            <p class="path mono">业务仓 .agents/skills</p>
-            <p>只放项目自己的 skill，不进入全局安装层。</p>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node" style="--n:#e0aa62">
+            <span class="pipe-step">2</span>
+            <strong>commit</strong>
+            <p>If the tree has changes<br>commit to source repo</p>
           </article>
-          <article class="surface remote">
-            <h3>云端发现面</h3>
-            <p class="path mono">仓内 .agents/skills</p>
-            <p>固定只链 common + cloud，不跟随本机 profile。</p>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node" style="--n:#e0aa62">
+            <span class="pipe-step">3</span>
+            <strong>pull --rebase</strong>
+            <p>With origin configured<br>pull from remote</p>
           </article>
-        </div>
-      </div>
-      <div class="legend">
-        <span><i class="swatch" style="background:#2a9d8f"></i>common</span>
-        <span><i class="swatch" style="background:#3d7ea6"></i>local-macos</span>
-        <span><i class="swatch" style="background:#c4842a"></i>work</span>
-        <span><i class="swatch" style="background:#b85c38"></i>cloud</span>
-      </div>
-    </section>
-
-    <section id="flow">
-      <h2>分流：同一真源，按身份流出不同集合</h2>
-      <div class="seg" role="group" aria-label="选择运行环境">
-        <button type="button" data-env="mac-work" aria-pressed="true">工作 Mac</button>
-        <button type="button" data-env="mac-personal" aria-pressed="false">个人 Mac</button>
-        <button type="button" data-env="linux-work" aria-pressed="false">Linux 工作机</button>
-        <button type="button" data-env="cloud" aria-pressed="false">云端</button>
-      </div>
-      <div class="board flow-board">
-        <div>
-          <p class="band-label">真源四组</p>
-          <div class="flow-groups" id="flow-groups"></div>
-        </div>
-        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
-        <div class="filter">
-          <small>当前身份过滤本地发现面</small>
-          <strong id="profile-name">mac-work</strong>
-        </div>
-        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
-        <div class="lanes">
-          <article class="lane local">
-            <h3>本地发现面，随身份变化</h3>
-            <div class="pills" id="local-pills"></div>
-            <p class="caption mono" style="color:#c5d3da">~/.agents/skills</p>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node" style="--n:#4fd1b0">
+            <span class="pipe-step">4</span>
+            <strong>activate</strong>
+            <p>Refresh local again<br>follow remote changes</p>
           </article>
-          <article class="lane remote">
-            <h3>云端发现面，始终不变</h3>
-            <div class="pills" id="cloud-pills"></div>
-            <p class="caption mono" style="color:#c5d3da">仓内 .agents/skills</p>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node" style="--n:#e0aa62">
+            <span class="pipe-step">5</span>
+            <strong>commit</strong>
+            <p>If manifest changed<br>commit once more</p>
+          </article>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node" style="--n:#e0aa62">
+            <span class="pipe-step">6</span>
+            <strong>push</strong>
+            <p>Push to remote<br>other envs can pull</p>
           </article>
         </div>
       </div>
-      <p class="caption" id="flow-caption">工作 Mac 的本地发现面装入四组。云端清单仍然只有两组。</p>
-    </section>
+      <div class="pipe-notes">
+        <p><strong>Conflict</strong>If pull --rebase fails, stop; do not pick sides automatically.</p>
+        <p><strong>No origin</strong>Skip pull and push; only refresh local.</p>
+        <p><strong>Never</strong>force push, change git config, or skip hooks.</p>
+      </div>
+    </div>
+  </section>
 
-    <section id="sync">
-      <h2>同步：一次动作，内部走完对齐闭环</h2>
-      <div class="board sync">
-        <p class="band-label">本地改完之后，数据向前走</p>
-        <div class="sync-row">
-          <article class="step hot"><b>1 改真源</b><p>skills / 分组</p></article>
-          <article class="step"><b>2 本机立刻可见</b><p>链接指向新内容</p></article>
-          <article class="step"><b>3 再装配</b><p>activate</p></article>
-          <article class="step"><b>4 提交</b><p>源仓形成版本</p></article>
-          <article class="step"><b>5 拉取远端</b><p>pull --rebase</p></article>
+  <section class="section" id="bootstrap">
+    <div class="sec-head">
+      <h2>bootstrap: identify first, then compare versions</h2>
+      <p>Pick a scenario to see which path the data takes and what action runs at the end.</p>
+    </div>
+    <div class="board">
+      <div class="board-bar">
+        <div class="seg" role="group" aria-label="Choose a bootstrap scenario">
+          <button type="button" data-sim="fresh" aria-pressed="true">Fresh machine</button>
+          <button type="button" data-sim="same" aria-pressed="false">Version matches</button>
+          <button type="button" data-sim="newer" aria-pressed="false">New source commit</button>
+          <button type="button" data-sim="cache" aria-pressed="false">Cache behind remote</button>
         </div>
-        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
-        <p class="band-label">再折返，把远端变化装回本机</p>
-        <div class="sync-row back">
-          <article class="step"><b>回到拉取之后</b><p>从第 5 步继续</p></article>
-          <article class="step"><b>6 再装配</b><p>跟上远端增删</p></article>
-          <article class="step"><b>7 清单有变再提交</b><p>云端相对链接</p></article>
-          <article class="step hot"><b>8 推送</b><p>其他端可拉取</p></article>
-        </div>
-        <div class="ends">
-          <article class="end"><h3>本机</h3><p class="path mono">~/.agents/skills</p></article>
-          <article class="end"><h3>源仓</h3><p>工作区干净</p></article>
-          <article class="end"><h3>远端</h3><p>与 .version 一致</p></article>
+        <p>Existing profile is never downgraded to cloud</p>
+      </div>
+
+      <p class="scroll-hint">← Swipe horizontally to see the full diagram →</p>
+      <div class="scroll-x">
+        <div class="pipe boot-pipe" aria-label="bootstrap flow">
+          <article class="pipe-node">
+            <span class="pipe-kicker">Scenario</span>
+            <strong id="boot-state-title"></strong>
+            <p id="boot-state-text"></p>
+          </article>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node">
+            <span class="pipe-kicker">Identity</span>
+            <strong id="boot-id-title"></strong>
+            <p id="boot-id-text"></p>
+          </article>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node">
+            <span class="pipe-kicker">Locate</span>
+            <strong id="boot-loc-title"></strong>
+            <p id="boot-loc-text"></p>
+          </article>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node">
+            <span class="pipe-kicker">Version</span>
+            <strong id="boot-ver-title"></strong>
+            <p id="boot-ver-text"></p>
+          </article>
+          <span class="pipe-arrow" aria-hidden="true"></span>
+          <article class="pipe-node" id="boot-action-node">
+            <span class="pipe-kicker">Action</span>
+            <strong id="boot-act-title"></strong>
+            <p id="boot-act-text"></p>
+          </article>
         </div>
       </div>
-      <p class="caption">云端改 common 或 cloud 后推送，本地再走同一条回流。本机 profile 不会被改成 cloud。</p>
-    </section>
-
-    <section id="boot">
-      <h2>自举：先认身份和版本，再决定跳过或装配</h2>
-      <div class="board boot">
-        <article class="out go"><h3>开始自举</h3></article>
-        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
-        <article class="gate">
-          <h3>已有本机 profile？</h3>
-          <p>有则沿用，无则默认 cloud。已有身份不会被降级。</p>
-        </article>
-        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
-        <article class="gate">
-          <h3>找得到源仓？</h3>
-          <p>环境变量、已有链接、缓存。</p>
-        </article>
-        <div class="branch">
-          <div class="boot">
-            <article class="out stop">
-              <span class="tag">否</span>
-              <h3>浅克隆到可写目录</h3>
-              <p>失败则离线停止。缺脚本时只用当前环境已经能直接执行的解释器。</p>
-            </article>
-            <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
-            <article class="out go">
-              <h3>activate 装配发现面</h3>
-              <p>新环境按身份写入本地链接。</p>
-            </article>
-          </div>
-          <div class="boot">
-            <article class="gate">
-              <span class="tag">是</span>
-              <h3>profile 与 SHA 都一致？</h3>
-              <p>受管缓存还会看远端版本。</p>
-            </article>
-            <div class="branch tight">
-              <article class="out skip">
-                <span class="tag">是</span>
-                <h3>跳过</h3>
-                <p>保持现状。</p>
-              </article>
-              <article class="out go">
-                <span class="tag">否</span>
-                <h3>activate</h3>
-                <p>重新装配发现面。</p>
-              </article>
-            </div>
-          </div>
-        </div>
+      <div class="boot-result" id="boot-result">
+        <span>Result</span>
+        <p id="boot-result-text"></p>
       </div>
-      <p class="caption">项目自举不会把已有的 mac-work 降成 cloud。</p>
-    </section>
-  </main>
+      <div class="pipe-notes">
+        <p><strong>Identity</strong>Explicit profile &gt; existing local profile &gt; default cloud.</p>
+        <p><strong>Cache</strong>Only the managed cache may auto fetch + reset; local dev repos only activate.</p>
+        <p><strong>Skip</strong>Version matches and no --force: no fetch, no activate.</p>
+      </div>
+    </div>
+  </section>
 
-  <footer class="wrap">
-    原理图。日常用法见 README。实现以源仓 scripts 为准，契约以 references 为准。
-  </footer>
+</main>
 
-  <script>
-    const groups = [
-      { id: "common", cls: "common" },
-      { id: "local-macos", cls: "macos" },
-      { id: "work", cls: "work" },
-      { id: "cloud", cls: "cloud" }
-    ];
-    const colors = {
-      common: "#2a9d8f",
-      "local-macos": "#3d7ea6",
-      work: "#c4842a",
-      cloud: "#b85c38"
-    };
-    const envs = {
-      "mac-work": {
-        on: ["common", "local-macos", "work", "cloud"],
-        caption: "工作 Mac 的本地发现面装入四组。云端清单仍然只有两组。"
-      },
-      "mac-personal": {
-        on: ["common", "local-macos"],
-        caption: "个人 Mac 只把 common 与 local-macos 送进本地发现面。"
-      },
-      "linux-work": {
-        on: ["common", "work"],
-        caption: "Linux 工作机只把 common 与 work 送进本地发现面。"
-      },
-      "cloud": {
-        on: ["common", "cloud"],
-        caption: "云端本地装配与仓内清单一致，都只有 common 与 cloud。"
-      }
-    };
+<footer class="footer">
+  <div class="footer-inner">
+    <p>This page shows data flow only. See the three files for contracts and criteria; script behavior follows the source repo scripts/.</p>
+    <div class="footer-links">
+      <a href="../README.md">README</a>
+      <a href="../skills/skill-maintenance/SKILL.md">SKILL.md</a>
+      <a href="../skills/skill-maintenance/references/toolchain.md">toolchain.md</a>
+      <a href="../skills/skill-maintenance/references/governance.md">governance.md</a>
+    </div>
+  </div>
+</footer>
 
-    const flowGroups = document.getElementById("flow-groups");
-    const profileName = document.getElementById("profile-name");
-    const localPills = document.getElementById("local-pills");
-    const cloudPills = document.getElementById("cloud-pills");
-    const caption = document.getElementById("flow-caption");
+<script>
+(function () {
+  "use strict";
 
-    function pills(ids) {
-      return ids.map(function (id) {
-        return "<span class='pill' style='background:" + colors[id] + "'>" + id + "</span>";
-      }).join("");
+  var PROFILES = {
+    "mac-work": { groups: ["common", "local-macos", "work", "cloud"], count: 24 },
+    "mac-personal": { groups: ["common", "local-macos"], count: 16 },
+    "linux-work": { groups: ["common", "work"], count: 16 },
+    "cloud": { groups: ["common", "cloud"], count: 14 }
+  };
+
+  var SIMS = {
+    fresh: {
+      state: { title: "Fresh machine", text: "profile: none\n.version: none\nsource: none" },
+      id: { title: "Default cloud", text: "No local profile" },
+      loc: { title: "Clone to cache", text: "No source repo found\n~/.cache/personal-agents" },
+      ver: { title: "Skip compare", text: "Source repo does not exist yet" },
+      act: { title: "Generate + activate", text: "activate cloud\n--link-claude" },
+      tone: "act",
+      result: "profile=cloud; .version = new repo short SHA."
+    },
+    same: {
+      state: { title: "Existing mac-work", text: ".version: fe02da4\nsource: local dev repo\nHEAD: fe02da4" },
+      id: { title: "Keep mac-work", text: "Never downgraded to cloud" },
+      loc: { title: "Local dev repo", text: "Inferred from ~/.agents/skills links" },
+      ver: { title: "Version matches", text: "profile, local SHA, .version all match" },
+      act: { title: "Skip", text: "no fetch, no activate" },
+      tone: "skip",
+      result: "Keep mac-work and existing links."
+    },
+    newer: {
+      state: { title: "Existing mac-work", text: ".version: fe02da4\nsource: local dev repo\nHEAD: 9c1b2e0" },
+      id: { title: "Keep mac-work", text: "Existing identity unchanged" },
+      loc: { title: "Local dev repo", text: "Inferred from links; never reset" },
+      ver: { title: "Version differs", text: "local SHA ≠ .version" },
+      act: { title: "Activate only", text: "refresh links\nwrite new .version" },
+      tone: "act",
+      result: "profile stays mac-work; .version updates to the new SHA."
+    },
+    cache: {
+      state: { title: "Cloud environment", text: ".version: fe02da4\nsource: managed cache\nremote: main updated" },
+      id: { title: "Keep cloud", text: "or use the explicitly passed profile" },
+      loc: { title: "Managed cache", text: "~/.cache/personal-agents" },
+      ver: { title: "Remote is ahead", text: "remote main SHA ≠ local SHA" },
+      act: { title: "Fetch + reset", text: "then activate cloud\nkeep cache on failure" },
+      tone: "act",
+      result: "Cache updated and re-activated; offline keeps using the old cache."
     }
+  };
 
-    function render(env) {
-      const cfg = envs[env];
-      profileName.textContent = env;
-      caption.textContent = cfg.caption;
-      flowGroups.innerHTML = groups.map(function (g) {
-        const on = cfg.on.indexOf(g.id) !== -1;
-        return "<div class='group " + g.cls + (on ? "" : " off") + "'><b>" + g.id + "</b><span>" + (on ? "流入本地" : "本次不装") + "</span></div>";
-      }).join("");
-      localPills.innerHTML = pills(cfg.on);
-      cloudPills.innerHTML = pills(["common", "cloud"]);
-    }
-
-    document.querySelectorAll(".seg button").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        document.querySelectorAll(".seg button").forEach(function (b) {
-          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-        });
-        render(btn.getAttribute("data-env"));
-      });
+  function renderProfile(id) {
+    var profile = PROFILES[id];
+    if (!profile) return;
+    document.querySelectorAll(".group-row").forEach(function (row) {
+      row.classList.toggle("off", profile.groups.indexOf(row.getAttribute("data-group")) === -1);
     });
+    var active = document.getElementById("svg-active-profile");
+    var count = document.getElementById("svg-local-count");
+    var note = document.getElementById("profile-note");
+    if (active) active.textContent = id;
+    if (count) count.textContent = profile.count + " skills · " + id;
+    if (note) note.textContent = "Local: " + profile.groups.length + " groups, " + profile.count + " skills" + (profile.groups.length < 4 ? "; greyed groups are skipped" : "");
+    document.querySelectorAll("[data-profile]").forEach(function (button) {
+      button.setAttribute("aria-pressed", button.getAttribute("data-profile") === id ? "true" : "false");
+    });
+  }
 
-    render("mac-work");
-  </script>
+  function renderSim(id) {
+    var sim = SIMS[id];
+    if (!sim) return;
+    var keys = ["state", "id", "loc", "ver", "act"];
+    keys.forEach(function (key) {
+      var title = document.getElementById("boot-" + key + "-title");
+      var text = document.getElementById("boot-" + key + "-text");
+      if (title) title.textContent = sim[key].title;
+      if (text) text.textContent = sim[key].text;
+    });
+    var action = document.getElementById("boot-action-node");
+    if (action) action.setAttribute("data-tone", sim.tone);
+    var result = document.getElementById("boot-result");
+    var resultText = document.getElementById("boot-result-text");
+    if (result) result.setAttribute("data-tone", sim.tone);
+    if (resultText) resultText.textContent = sim.result;
+    document.querySelectorAll("[data-sim]").forEach(function (button) {
+      button.setAttribute("aria-pressed", button.getAttribute("data-sim") === id ? "true" : "false");
+    });
+  }
+
+  document.querySelectorAll("[data-profile]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      renderProfile(button.getAttribute("data-profile"));
+    });
+  });
+  document.querySelectorAll("[data-sim]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      renderSim(button.getAttribute("data-sim"));
+    });
+  });
+
+  renderProfile("mac-work");
+  renderSim("fresh");
+})();
+</script>
 </body>
 </html>

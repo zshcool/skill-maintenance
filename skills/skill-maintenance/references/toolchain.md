@@ -1,169 +1,168 @@
-# 工具链契约
+# Toolchain Contract
 
-本文件是 [SKILL.md](../SKILL.md) 的按需附录。日常改 skill 只读 SKILL.md。仅在初始化、换系统、生成脚本或项目自举 skill 时读取本文件。生成时一次读完 activate / sync / bootstrap / 项目接入，不要拆开猜。分组、发现面和体检见 [governance.md](governance.md)。
+This file is the on-demand appendix to [SKILL.md](../SKILL.md). For day-to-day skill edits, read only SKILL.md. Read this file only for initialization, switching systems, generating scripts, or project bootstrap skills. When generating, read activate / sync / bootstrap / project onboarding in full at once; do not piece them together by guessing. For groups, discovery surfaces, and audits, see [governance.md](governance.md).
 
-`activate` / `sync` / `bootstrap` 是按环境生成的产物：入口缺失或当前系统跑不了时按契约生成，优先用环境已能直接执行的脚本，不为实现安装依赖，放到 `<agents-repo>/scripts/` 后复用。不手写变体，不把其他系统的脚本直接拷过来。已有入口且当前系统能直接执行、契约满足时直接复用。
+`activate` / `sync` / `bootstrap` are environment-generated artifacts: when an entry point is missing or cannot run on the current system, generate it per this contract, preferring scripts the environment can already execute directly, and never install dependencies to implement them; place them in `<agents-repo>/scripts/` and reuse them. Do not hand-write variants or copy scripts from another OS directly. If an entry point already exists, runs directly on the current system, and satisfies the contract, reuse it directly.
 
-本 skill 负责生成；项目里的 `bootstrap-skills` 负责执行自举。生成后的 `bootstrap-skills` 自带完整步骤，运行时不再回读本文件。项目接入时，在 `<repo>/AGENTS.md` 写死执行动作：未初始化（`~/.agents/skills/.version` 不存在）或需同步最新 skills 时，立即读取并执行 `.agents/skills/bootstrap-skills/SKILL.md`；离线时直接遵循 `AGENTS.md` 与 `.agents/skills/`。
+This skill generates scripts; the project's `bootstrap-skills` runs bootstrap. The generated `bootstrap-skills` includes complete steps and does not read this file again at runtime. When onboarding a project, hard-code the action in `<repo>/AGENTS.md`: when uninitialized (`~/.agents/skills/.version` does not exist) or when the latest skills need syncing, immediately read and execute `.agents/skills/bootstrap-skills/SKILL.md`; when offline, follow `AGENTS.md` and `.agents/skills/` directly.
 
-## 1. 何时生成
+## 1. When to generate
 
-1. 判定当前运行时：`darwin` / `linux` / `windows`。WSL、Git Bash 会话按 `linux` 处理。
-2. 先定位 `<agents-repo>`，再查看 `<agents-repo>/scripts/` 是否已有当前系统能直接执行的入口：
-   - 已有且满足对应契约 → **复用，不重写**。
-   - 缺失、当前环境无法直接执行、或契约不满足 → 按下面规则生成。生成时只用环境里已经能直接跑的解释器，不为实现去安装依赖。
-3. 生成后立刻跑通：`--list` 或 `--help`、一次 activate、一次 bootstrap 跳过路径。失败则改生成物，不改契约。
+1. Determine the current runtime: `darwin` / `linux` / `windows`. Treat WSL and Git Bash sessions as `linux`.
+2. Locate `<agents-repo>` first, then check whether `<agents-repo>/scripts/` already has an entry point that runs directly on the current system:
+   - Exists and satisfies the matching contract -> **reuse, do not rewrite**.
+   - Missing, cannot run directly in the current environment, or does not satisfy the contract -> generate per the rules below. Use only interpreters already runnable in the environment; do not install dependencies to implement them.
+3. After generating, verify immediately: `--list` or `--help`, one activate, and one bootstrap skip path. If anything fails, fix the generated output, not the contract.
 
-## 2. 生成规则
+## 2. Generation rules
 
-- **优先使用当前环境已经能直接执行的脚本**。先探测本机已有的 `bash` / `sh`、`python3`、PowerShell 等，选无需额外安装就能跑的实现。
-- 已有入口且当前环境能直接执行、契约满足时，继续复用，不因语言偏好重写。
-- 不要为了生成或运行这些脚本去安装 Python、bash、Node、包管理器或其他依赖。缺解释器时改用环境里已有的另一种可执行方式；都没有则停止并说明缺什么。
-- Unix 上已有可用 shell 时优先 shell；Windows 原生优先已有的 PowerShell。不要把 shell 脚本丢给无法执行它的环境。
-- 仅在当前环境已经具备对应解释器时，才使用 Python 3 标准库实现。跨平台需求本身不构成安装依赖的理由。
-- 逻辑名固定为 `activate` / `sync` / `bootstrap`；扩展名跟所选运行时走（`.sh`、`.py` 或 `.ps1`）。
-- 先有可用的 `activate`，再生成 `sync` 和 `bootstrap`。
-- 项目自举入口是 skill：`<repo>/.agents/skills/bootstrap-skills/SKILL.md`。写清执行逻辑即可，不要求附带跨环境脚本。
-- `AGENTS.md` 必须写死执行动作：立即读取并执行 `.agents/skills/bootstrap-skills/SKILL.md`。禁止只写“使用 bootstrap-skills”而不给出动作。
-- 链接：先尝试 symlink / junction；失败则复制，并在后续 activate 时按「受管副本」刷新。Windows 无开发人员模式时按复制处理。
-- 受管副本：skill 目录写入 `.managed-from`（一行源路径）；rule 文件用 `~/.agents/rules/.managed-from.json` 记录源路径。activate 只管理指向本仓 `skills/`、`rules/` 的链接，以及带上述标记的副本。
-- `<agents-repo-id>` 默认取源仓目录名；缓存目录为 `~/.cache/<agents-repo-id>`。
-- 路径一律用当前用户家目录和仓库相对路径，不写死某台机器的绝对路径。
-- 密钥、Token、Cookie 不写进脚本或 skill；私有仓鉴权只读环境变量（如 `GH_TOKEN` / `GITHUB_TOKEN`）或已登录的 `gh`。
+- **Prefer scripts the environment can already execute directly**. Probe locally available `bash` / `sh`, `python3`, PowerShell, etc., and choose an implementation that runs without extra installation.
+- If an existing entry point runs directly on the current system and satisfies the contract, continue reusing it; do not rewrite it for language preference.
+- Do not install Python, bash, Node, package managers, or other dependencies to generate or run these scripts. If an interpreter is missing, use another executable approach already available in the environment; if none exists, stop and explain what is missing.
+- On Unix, prefer shell when a usable shell exists; on native Windows, prefer the available PowerShell. Do not give a shell script to an environment that cannot execute it.
+- Only use a Python 3 standard-library implementation when the current environment already has the corresponding interpreter. Cross-platform needs alone are not a reason to install dependencies.
+- Fixed logical names: `activate` / `sync` / `bootstrap`; extension follows the chosen runtime (`.sh`, `.py`, or `.ps1`).
+- Have a working `activate` first, then generate `sync` and `bootstrap`.
+- The project bootstrap entry is a skill: `<repo>/.agents/skills/bootstrap-skills/SKILL.md`. Write clear execution logic; cross-environment scripts are not required.
+- `AGENTS.md` must hard-code the action: immediately read and execute `.agents/skills/bootstrap-skills/SKILL.md`. Do not only write "use bootstrap-skills" without an action.
+- Links: try symlink / junction first; if that fails, copy, and refresh as a "managed copy" on later activate runs. Treat Windows without Developer Mode as copy mode.
+- Managed copy: write `.managed-from` (one line with the source path) into the skill directory; for rule files, record the source path in `~/.agents/rules/.managed-from.json`. activate manages only links pointing into this repo's `skills/` and `rules/`, and copies carrying those markers.
+- `<agents-repo-id>` defaults to the source repo directory name; the cache directory is `~/.cache/<agents-repo-id>`.
+- Always use the current user's home directory and repo-relative paths; never hard-code absolute paths from a specific machine.
+- Never write secrets, tokens, or cookies into scripts or skills; private repo auth reads only environment variables (such as `GH_TOKEN` / `GITHUB_TOKEN`) or an already logged-in `gh`.
 
 ## 3. activate
 
-把 `<agents-repo>` 里指定 profile 的 skill / rule 安装到本机用户目录，并记录当前 profile 与版本。必须幂等。
+Install skills / rules from the specified profile in `<agents-repo>` into the local user directory, and record the current profile and version. Must be idempotent.
 
-### 输入
+### Inputs
 
-| 参数 | 含义 |
+| Argument | Meaning |
 |---|---|
-| `<profile>` | `profiles.json` 中的名字 |
-| `--list` / `--help` | 列出可用 profile 后退出；`--help` 须同时列出 profile |
-| `--dry-run` | 只打印将要做的变更 |
-| `--link-claude` | 若 `~/.claude/` 已存在且 `~/.claude/skills` 不存在，则链到 `~/.agents/skills` |
+| `<profile>` | A name from `profiles.json` |
+| `--list` / `--help` | List available profiles and exit; `--help` must also list profiles |
+| `--dry-run` | Only print changes that would be made |
+| `--link-claude` | If `~/.claude/` exists and `~/.claude/skills` does not, link it to `~/.agents/skills` |
 
-未知 profile → 非 0 退出。
+Unknown profile -> non-zero exit.
 
-### 读取
+### Read
 
-- `<agents-repo>/profiles.json`：每个 profile 含 `skill_groups`、`rule_groups`。
-- `<agents-repo>/skills/<group>/`：每个条目是目录。先看该目录是否有 `SKILL.md`；没有则向下一层找带 `SKILL.md` 的目录。若下一层仍是容器（例如分享仓的 `skills/`），再向下一层找。找到的目录才是 skill 根。
-- 分组条目名是安装名。一个条目下只能解析出一处 skill 根；多处则报错退出。
-- `<agents-repo>/rules/<group>/`：每个 rule 是文件。
-- 跳过名字以 `.` 开头的项。
+- `<agents-repo>/profiles.json`: each profile has `skill_groups` and `rule_groups`.
+- `<agents-repo>/skills/<group>/`: each entry is a directory. First check whether that directory has `SKILL.md`; if not, look one level down for directories with `SKILL.md`. If that level is still a container (for example the share repo's `skills/`), look one level further. The directory found is the skill root.
+- The group entry name is the install name. An entry must resolve to exactly one skill root; multiple roots -> error and exit.
+- `<agents-repo>/rules/<group>/`: each rule is a file.
+- Skip entries whose names start with `.`.
 
-### 写入
+### Write
 
-| 路径 | 内容 |
+| Path | Content |
 |---|---|
-| `~/.agents/skills/<name>` | 指向源仓对应 skill 目录（或受管副本） |
-| `~/.agents/rules/<name>` | 指向源仓对应 rule 文件（或受管副本） |
-| `<agents-repo>/.agents/skills/<name>` | 仅当仓库可写且存在 `cloud` profile：相对链接到该 skill 根，供云端只发现 `common` + `cloud`。skill 根可以在分组条目的下一层 |
-| `~/.agents/.personal-agents-profile` | 当前 profile 名，一行 |
-| `~/.agents/skills/.version` | `git rev-parse --short HEAD`；失败则写 `unknown` |
+| `~/.agents/skills/<name>` | Points to the matching skill directory in the source repo (or a managed copy) |
+| `~/.agents/rules/<name>` | Points to the matching rule file in the source repo (or a managed copy) |
+| `<agents-repo>/.agents/skills/<name>` | Only when the repo is writable and a `cloud` profile exists: relative link to that skill root, so the cloud discovers only `common` + `cloud`. The skill root may be one level below the group entry |
+| `~/.agents/.personal-agents-profile` | Current profile name, one line |
+| `~/.agents/skills/.version` | `git rev-parse --short HEAD`; write `unknown` on failure |
 
-### 行为
+### Behavior
 
-1. 同一 profile 内，不同分组出现同名 skill 或同名 rule → 报错退出。
-2. 分组目录不存在 → 警告并跳过该组。
-3. 只管理「指向本仓库 `skills/` 或 `rules/`」的链接/副本。删除已不在目标集合中的受管项，或目标已变化的受管项。
-4. 目标位置已有**非受管**实体 → 警告，不覆盖。
-5. 目标已是正确链接 → 保持不动。
-6. `--dry-run` 不创建目录、不写状态文件、不改链接。
-7. `~/.claude/` 存在时检查 `~/.claude/skills`：已指向 `~/.agents/skills` 则通过；不存在则提示，有 `--link-claude` 才创建；指向别处则警告。
-8. 仓库只读时跳过写入 `<agents-repo>/.agents/skills/`。
+1. Within the same profile, duplicate skill or rule names across different groups -> error and exit.
+2. Missing group directory -> warn and skip that group.
+3. Manage only links/copies that point into this repo's `skills/` or `rules/`. Delete managed items no longer in the target set, or whose target has changed.
+4. There is already a **non-managed** entity at the target -> warn and do not overwrite.
+5. The target is already the correct link -> leave it unchanged.
+6. `--dry-run` does not create directories, write state files, or change links.
+7. When `~/.claude/` exists, check `~/.claude/skills`: if it points to `~/.agents/skills`, pass; if it does not exist, hint, and create it only with `--link-claude`; if it points elsewhere, warn.
+8. When the repo is read-only, skip writing `<agents-repo>/.agents/skills/`.
 
-### 验收
+### Acceptance
 
-- 再跑一次，结果不变。
-- `--list` 能列出 `profiles.json` 全部 profile。
-- `.version` 与源仓 short SHA 一致（仓是 git 仓库且已有 commit 时）；否则为 `unknown`。
-- 未把项目专属 skill 写进 `~/.agents/skills/`。
+- Running again produces the same result.
+- `--list` lists every profile in `profiles.json`.
+- `.version` matches the source repo short SHA (when the repo is a git repo with at least one commit); otherwise it is `unknown`.
+- Project-specific skills are not written into `~/.agents/skills/`.
 
 ## 4. sync
 
-在 `<agents-repo>` 内提交本地改动、拉取远端、推送，并在前后刷新本机安装。必须可重复执行。依赖 activate。
+Commit local changes in `<agents-repo>`, pull from remote, push, and refresh the local installation before and after. Must be repeatable. Depends on activate.
 
-### 输入
+### Inputs
 
-- 可选提交说明；缺省用一条 chore 说明。
-- 在源仓根目录执行。
+- Optional commit message; defaults to a chore message.
+- Run at the source repo root.
 
-### 步骤
+### Steps
 
-1. 若 `~/.agents/.personal-agents-profile` 有非空 profile，先跑一次 activate。
-2. 工作区有改动：暂存全部改动并提交。提交说明用传入值。
-3. 已配置 `origin`：
+1. If `~/.agents/.personal-agents-profile` has a non-empty profile, run activate once first.
+2. Working tree has changes: stage all changes and commit. Use the passed message.
+3. `origin` configured:
    1. `git pull --rebase`
-   2. 再跑一次 activate（处理远端新增/删除）
-   3. 若 activate 改了仓内文件（例如云端 `.agents/skills/` 清单），再提交一次
+   2. Run activate again (handle remote additions/deletions)
+   3. If activate changed files in the repo (for example the cloud `.agents/skills/` manifest), commit once more
    4. `git push`
-4. 未配置 `origin`：跳过 pull/push，并明确说明。
+4. No `origin`: skip pull/push and state so explicitly.
 
-### 禁止
+### Prohibitions
 
-- 不 `push --force`，不改 git config，不跳过 hook。
-- pull --rebase 失败时停止，把冲突留给用户，不自动选边。
-- 不把 `~/.agents/` 里的本机状态文件提交进源仓。
+- Do not `push --force`, do not change git config, do not skip hooks.
+- If pull --rebase fails, stop and leave conflicts for the user; do not choose sides automatically.
+- Do not commit local state files from `~/.agents/` into the source repo.
 
-### 验收
+### Acceptance
 
-- 成功后源仓工作区干净，本机 `.version` 已更新。
-- 无远端时不报成已推送。
+- On success, the source repo working tree is clean and the local `.version` is updated.
+- With no remote, do not report as pushed.
 
 ## 5. bootstrap
 
-在新环境或项目里确保全局 skills 可用。必须幂等、可离线降级。依赖 activate。源仓脚本可按需生成。
+Ensure global skills are available in a new environment or project. Must be idempotent and support offline degradation. Depends on activate. Source repo scripts may be generated on demand.
 
-### 输入
+### Inputs
 
-| 参数 | 含义 |
+| Argument | Meaning |
 |---|---|
-| `[profile]` | 显式指定则用它 |
-| `--force` | 忽略版本一致，强制刷新 |
-| `--help` | 打印用法后退出 |
+| `[profile]` | Use it if explicitly specified |
+| `--force` | Ignore a matching version and force a refresh |
+| `--help` | Print usage and exit |
 
-未指定 profile 时：已有 `~/.agents/.personal-agents-profile` 则沿用；否则用 `cloud`。**已有本机 profile 不得被项目自举降级。**
+When profile is unspecified: keep an existing `~/.agents/.personal-agents-profile`; otherwise use `cloud`. **An existing local profile must never be downgraded by project bootstrap.**
 
-### 定位源仓
+### Locating the source repo
 
-按顺序取第一个看起来像源仓的目录（存在 `profiles.json` 或 `skills/`）：
+Take the first directory that looks like a source repo (has `profiles.json` or `skills/`) in this order:
 
-1. 环境变量 `AGENTS_REPO` 或 `PERSONAL_AGENTS_DIR`
-2. 从 `~/.agents/skills/` 里已有链接反推源仓根。skill 根若在分组条目的下一层，沿父目录向上找到含 `profiles.json` 或 `skills/` 的源仓根，不要假定 skill 根的上两级就是源仓
-3. 调用方提供的额外候选路径（本机开发仓、云端挂载点等，由生成时按环境写入，不写进本契约）
-4. 受管缓存目录 `~/.cache/<agents-repo-id>`
+1. Environment variable `AGENTS_REPO` or `PERSONAL_AGENTS_DIR`
+2. Infer the source repo root from existing links in `~/.agents/skills/`. If the skill root is one level below the group entry, walk up parent directories to find the source repo root containing `profiles.json` or `skills/`; do not assume the source root is exactly two levels above the skill root
+3. Extra candidate paths supplied by the caller (local dev repo, cloud mount point, etc., written by the generator for the environment; not part of this contract)
+4. Managed cache directory `~/.cache/<agents-repo-id>`
 
-找到源仓后，若当前系统没有可运行的 activate 入口，且该目录可写：按本契约生成 `activate` / `sync` / `bootstrap`，再继续。只读且缺入口：改用可写缓存目录；缓存也没有则浅克隆到缓存后再生成。
+After finding the source repo, if the current system has no runnable activate entry point and that directory is writable: generate `activate` / `sync` / `bootstrap` per this contract, then continue. If read-only and missing entry points: switch to a writable cache directory; if there is no cache either, shallow-clone into the cache and generate there.
 
-克隆地址优先读 `AGENTS_REPO_URL` / `PERSONAL_AGENTS_URL`；生成物可写入当前环境已知的默认远端。token 只走环境变量。
+Clone URLs prefer `AGENTS_REPO_URL` / `PERSONAL_AGENTS_URL`; generated output may include a default remote known in the current environment. Tokens come only from environment variables.
 
-只有受管缓存目录允许自动 `fetch` + `reset --hard`。本地开发仓和只读挂载仓禁止 reset。
+Only the managed cache directory may automatically `fetch` + `reset --hard`. Local dev repos and read-only mounts must never be reset.
 
-### 流程
+### Flow
 
-1. 源仓不存在：浅克隆到可写目标目录。优先已登录的 `gh`；否则 `git clone`。私有仓若只有 token 环境变量，克隆 URL 使用该 token，不把 token 写入文件。若缺脚本则生成。然后 activate（带 `--link-claude`）。
-2. 源仓已存在：用本地 short SHA 与 `~/.agents/skills/.version` 比较。
-   - 受管缓存：再比远端默认分支 SHA。profile、本地 SHA、远端 SHA（远端不可达则忽略远端）都一致，且未 `--force` → 打印跳过并退出。
-   - 受管缓存需要更新时：`fetch --depth=1` 后 `reset --hard` 到远端默认分支；拉取失败则沿用缓存并警告。
-   - 非受管仓：profile 与本地 SHA、`.version` 一致且未 `--force` → 跳过；否则只 activate，不改仓内容。非 git 仓或尚无 commit 时，本地 SHA 与 `.version` 都按 `unknown` 比较。
-3. 需要变更时跑 activate，打印 `profile`、`.version`、源仓路径。
+1. Source repo does not exist: shallow-clone into the writable target directory. Prefer logged-in `gh`; otherwise `git clone`. For a private repo with only a token env var, use that token in the clone URL without writing the token to a file. Generate missing scripts. Then activate (with `--link-claude`).
+2. Source repo exists: compare local short SHA with `~/.agents/skills/.version`.
+   - Managed cache: also compare with the remote default branch SHA. If profile, local SHA, and remote SHA (ignore remote when unreachable) all match, and `--force` is not set -> print skip and exit.
+   - Managed cache needs update: `fetch --depth=1` then `reset --hard` to the remote default branch; if fetch fails, keep using the cache and warn.
+   - Non-managed repo: if profile and local SHA match `.version` and `--force` is not set -> skip; otherwise only activate, do not modify repo contents. For a non-git repo or one with no commits yet, compare local SHA and `.version` as `unknown`.
+3. When changes are needed, run activate and print `profile`, `.version`, and the source repo path.
 
-### 项目接入
+### Project onboarding
 
-初始化某个业务仓时，由本 skill 生成，不手写变体：
+Generate via this skill when initializing a business repo; do not hand-write variants:
 
-1. 生成项目 skill `<repo>/.agents/skills/bootstrap-skills/SKILL.md`。`name` 必须是 `bootstrap-skills`。`description` 只写执行自举，并与本 skill 的「生成」触发词错开。
-2. 把本节 bootstrap 流程写成该 skill 可独立执行的步骤，包括：定位/克隆源仓、缺脚本则按本契约生成（优先用当前环境已能直接执行的脚本，不安装依赖）、activate、版本一致则跳过、已有 profile 不降级、离线则停止并沿用项目现有文件。步骤里不要写“去读 skill-maintenance/references”。
-3. `AGENTS.md` 不存在则新建；已存在则只补上或改写自举行，其余内容不动。自举行必须写死执行动作，例如：`~/.agents/skills/.version` 不存在，或需要同步最新 skills 时，立即读取并执行 `.agents/skills/bootstrap-skills/SKILL.md`；离线则直接遵循本文件与 `.agents/skills/`。
-4. 项目专属 skill 只留在该仓 `.agents/skills/`，不写入 `~/.agents/skills/`。`bootstrap-skills` 与 `AGENTS.md` 自举行需要提交进项目仓，云端才能自举。
+1. Generate project skill `<repo>/.agents/skills/bootstrap-skills/SKILL.md`. `name` must be `bootstrap-skills`. `description` only writes that it runs bootstrap, and its trigger words must not overlap this skill's "generate" triggers.
+2. Write the bootstrap flow from this section as standalone steps this skill can execute, including: locate/clone the source repo, generate missing scripts per this contract (prefer scripts the current environment can already execute; do not install dependencies), activate, skip when version matches, never downgrade an existing profile, stop offline and keep using existing project files. Steps must not say "read skill-maintenance/references".
+3. If `AGENTS.md` does not exist, create it; if it exists, only add or rewrite the bootstrap line, leaving everything else untouched. The bootstrap line must hard-code the action, for example: when `~/.agents/skills/.version` does not exist or the latest skills need syncing, immediately read and execute `.agents/skills/bootstrap-skills/SKILL.md`; when offline, follow this file and `.agents/skills/` directly.
+4. Project-specific skills stay only in that repo's `.agents/skills/`, never in `~/.agents/skills/`. `bootstrap-skills` and the bootstrap line in `AGENTS.md` must be committed to the project repo so the cloud can bootstrap.
 
-### 验收
+### Acceptance
 
-- 本机已有环境再跑：跳过，profile 不变。
-- 只读挂载仓能 activate；若只读且缺脚本，改走可写缓存，不因写仓失败而中断。
-- 版本一致时不 fetch。
-- 按 `AGENTS.md` 的写死动作执行 `bootstrap-skills` 后，全局 skills 可用。
-
+- Run again in an already configured local environment: skip, profile unchanged.
+- A read-only mounted repo can still activate; if read-only and missing scripts, switch to the writable cache and do not abort because the repo is not writable.
+- Do not fetch when version matches.
+- After executing `bootstrap-skills` per the hard-coded action in `AGENTS.md`, global skills are available.

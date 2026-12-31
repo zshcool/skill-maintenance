@@ -1,73 +1,73 @@
-# 治理与体检
+# Governance and Audits
 
-本文件是 [SKILL.md](../SKILL.md) 的按需附录。日常改 skill 只读 SKILL.md。核对分组、发现面、本地与云端差异，或改完后体检时，再读本文件。生成脚本、activate / sync / bootstrap 契约见 [toolchain.md](toolchain.md)。
+This file is the on-demand appendix to [SKILL.md](../SKILL.md). For day-to-day skill edits, read only SKILL.md. Read this file when checking groups, discovery surfaces, local vs cloud differences, or auditing after changes. See [toolchain.md](toolchain.md) for script generation and the activate / sync / bootstrap contracts.
 
-## 1. 治理边界
+## 1. Governance boundaries
 
-1. **源仓是真源**：`<agents-repo>`（可由 `~/.agents/skills/` 链接反推，或由 `AGENTS_REPO` 指定）按环境分组存放全局 skill。不在 `~/.agents/skills/` 里建真实目录。
-2. **activate 负责安装**：按 `profiles.json` 把对应分组装到 `~/.agents/skills/`，并写入 `.version`（Git short SHA）。
-3. **sync 负责同步**：改完后刷新本机安装、提交并推送。
-4. **bootstrap 负责自举**：新环境或项目接入时拉齐全局 skill；`.version` 一致则跳过，已有 profile 不降级。
-5. **项目 skill 隔离**：只放 `<repo>/.agents/skills/`，不写进全局目录；同名时项目版优先。
+1. **The source repo is the source of truth**: `<agents-repo>` (can be inferred from links in `~/.agents/skills/`, or specified by `AGENTS_REPO`) stores global skills grouped by environment. Do not create real directories in `~/.agents/skills/`.
+2. **activate handles installation**: installs the groups selected by `profiles.json` into `~/.agents/skills/`, and writes `.version` (Git short SHA).
+3. **sync handles synchronization**: after changes, refresh the local installation, commit, and push.
+4. **bootstrap handles bootstrapping**: aligns global skills in a new environment or when onboarding a project; skips when `.version` and profile match; never downgrades an existing profile.
+5. **Project skills are isolated**: keep them only in `<repo>/.agents/skills/`, not in the global directory; on name conflicts, the project version wins.
 
-对外分享以本 skill、本文件与 [toolchain.md](toolchain.md) 为准。本 skill 负责生成项目自举；项目里的 `bootstrap-skills` 负责执行，运行时不回读本目录。
+External sharing is governed by this skill, this file, and [toolchain.md](toolchain.md). This skill generates project bootstrap; the project's `bootstrap-skills` executes it and does not read back this directory at runtime.
 
-## 2. 发现面
+## 2. Discovery surfaces
 
-| 发现面 | 路径 | 看见什么 |
+| Discovery surface | Path | What it sees |
 |---|---|---|
-| 本地 | `~/.agents/skills/` | 当前 profile 选出的分组 |
-| 云端 | 源仓 `.agents/skills/` | 固定 `common` + `cloud`，不跟本机 profile 走 |
-| 项目 | `<repo>/.agents/skills/` | 仅该项目自己的 skill |
+| Local | `~/.agents/skills/` | Groups selected by the current profile |
+| Cloud | source repo `.agents/skills/` | Fixed `common` + `cloud`, does not follow the local profile |
+| Project | `<repo>/.agents/skills/` | Only that project's own skills |
 
-常见 profile：
+Common profiles:
 
-- `mac-work`：`common` + `local-macos` + `work` + `cloud`
-- `mac-personal`：`common` + `local-macos`
-- `linux-work`：`common` + `work`
-- `cloud`：`common` + `cloud`
+- `mac-work`: `common` + `local-macos` + `work` + `cloud`
+- `mac-personal`: `common` + `local-macos`
+- `linux-work`: `common` + `work`
+- `cloud`: `common` + `cloud`
 
-云端挂载源仓后，按仓内 `.agents/skills/` 这份清单加载。该清单由 activate 维护成相对链接。
+After the cloud mounts the source repo, it loads skills from the repo's `.agents/skills/` manifest. `activate` maintains this manifest as relative links.
 
-## 3. 按需体检
+## 3. On-demand audit
 
-不建常驻校验脚本。按下面检查项直接核对；需要批量扫描时，再按当前系统临时生成一次性命令，用完即弃。
+Do not create a permanent validation script. Check directly against the items below; for batch scans, generate a one-off command for the current system and discard it after use.
 
-### 范围
+### Scope
 
-先定位源仓 `skills/`：环境变量 `AGENTS_REPO`，否则从 `~/.agents/skills/` 里已有链接反推。
+Locate the source repo's `skills/` first: use the `AGENTS_REPO` environment variable, otherwise infer it from existing links in `~/.agents/skills/`.
 
-扫描这些根目录，跳过名字以 `.` 开头的项：
+Scan these roots, skipping entries whose names start with `.`:
 
-- 源仓下每个分组目录（找不到源仓时，退回扫描 `~/.agents/skills/`）
-- 当前项目的 `.agents/skills/`（若存在）
+- Each group directory under the source repo (if the source repo cannot be found, fall back to scanning `~/.agents/skills/`)
+- The current project's `.agents/skills/` (if present)
 
-每个 skill 是一个目录，入口文件必须是 `SKILL.md`。扫描分组目录时：条目自身有 `SKILL.md` 就用它；没有则向下一层找，若下一层仍是容器再向下一层找。
+Each skill is a directory whose entry file must be `SKILL.md`. When scanning a group directory: if the entry itself has `SKILL.md`, use it; otherwise look one level down; if that level is still a container, look one more level down.
 
-### 检查项
+### Checks
 
-对每个 skill 目录：
+For each skill directory:
 
-1. 缺少 `SKILL.md` → 报缺文件，停止检查该目录。
-2. frontmatter 的 `name` 为空，或不等于目录名 → 报 name 异常。
-3. 缺少 `description` → 报缺字段。
-4. `description` 去掉引号后明显偏长（参考：超过约 140 字）→ 报偏长。这是提示，不是硬失败。
-5. **同一作用域内**重名（全局分组之间算同一作用域；项目内算另一作用域）。全局与项目同名不算重名，项目版优先。
-6. 正文相对链接（忽略代码块、`http`/`https`、`~`、绝对路径、锚点、`mailto:`）指向的文件不存在 → 报死链。相对路径按该 skill 目录解析。
-7. 正文疑似写死行号（如 `#L12`、`file.py:34`）→ 报提示。IP:端口、版本号不算行号，需人工排除误报。
+1. Missing `SKILL.md` -> report missing file and stop checking that directory.
+2. Frontmatter `name` is empty or does not equal the directory name -> report invalid name.
+3. Missing `description` -> report missing field.
+4. `description` is clearly too long after stripping quotes (guideline: over about 140 characters) -> report too long. This is a hint, not a hard failure.
+5. **Duplicate names within the same scope** (across global groups counts as one scope; within a project counts as another scope). A global skill and a project skill with the same name are not duplicates; the project version wins.
+6. A relative link in the body (ignoring code blocks, `http`/`https`, `~`, absolute paths, anchors, and `mailto:`) points to a file that does not exist -> report dead link. Resolve relative paths against the skill directory.
+7. The body appears to hard-code line numbers (such as `#L12`, `file.py:34`) -> report a hint. IP:port and version numbers are not line numbers; exclude false positives manually.
 
-对本机 `~/.agents/skills/`：
+For the local `~/.agents/skills/`:
 
-8. 链接存在但目标不存在 → 报悬空链接。
-9. 不是链接、却是真实目录 → 报未入库游离目录。点文件和状态文件（如 `.version`）忽略。项目自举 skill 只应出现在项目 `.agents/skills/`。
+8. A link exists but its target does not -> report dangling link.
+9. Not a link but a real directory -> report an unmanaged directory that is not in the repo. Ignore dotfiles and state files (such as `.version`). Project bootstrap skills should appear only in the project's `.agents/skills/`.
 
-人工补查：
+Manual spot checks:
 
-10. `~/.claude/skills` 若存在，应指向 `~/.agents/skills`。
-11. 抽查 `description` 是否一句多命中，尤其是升级/SSH/发版这类近义 skill，以及 `skill-maintenance` 与 `bootstrap-skills`。
+10. If `~/.claude/skills` exists, it should point to `~/.agents/skills`.
+11. Spot-check `description` for multi-routing collisions, especially near-synonym skills such as upgrade/SSH/release, and `skill-maintenance` vs `bootstrap-skills`.
 
-### 输出
+### Output
 
-逐条打印问题，最后给出扫描到的 skill 数量。没有问题也要明确说检查完成。
+Print issues one by one, and finish with the number of skills scanned. Even if there are no issues, explicitly state that the audit is complete.
 
-发现问题先修再同步；误报在答复里说明，不为此改 skill。
+Fix issues before syncing; explain false positives in the reply rather than changing the skill for them.
