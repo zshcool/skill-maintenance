@@ -46,6 +46,7 @@ Run the filter: can it be derived just by reading code/comments/git log? If yes,
 3. **Sync**: after global changes, run the Git repo's sync entry point. If pull or push fails because a private repo lacks authentication or permission, stop and report the missing auth setup; do not retry blindly or change the remote.
 4. **Initialization and bootstrap**: read [references/toolchain.md](references/toolchain.md) when the setup is not initialized, the Git repo lacks scripts, existing scripts cannot run on the current system, a new environment is being enabled for the first time, or a project needs bootstrap onboarding.
 5. **On-demand audit**: after changes, read the audit section of [references/governance.md](references/governance.md) and check against its items.
+6. **Brief update notice**: after updating and syncing a skill, tell the user in a short reply (2–4 lines): which skill changed, the core rule change, and the commit/sync result (commit hash, pushed or failure). Do not paste the full diff or a long changelog unless asked.
 
 ## 5. Checklist
 
@@ -53,3 +54,4 @@ Run the filter: can it be derived just by reading code/comments/git log? If yes,
 - [ ] Directory name = `name`; `description` is concise with no routing conflicts; the body has steps/red lines and no hard-coded line numbers.
 - [ ] After moves/renames/deletions, all references across the repo are updated; code conflicts are confirmed with code as truth.
 - [ ] Git repo sync has been run; the audit passes; changes are committed and pushed.
+- [ ] A brief update notice was given to the user (skill name, core change, commit/sync status).
