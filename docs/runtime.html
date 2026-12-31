@@ -347,7 +347,7 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
 
   <div class="page-head">
     <h1>skill-maintenance: How It Works</h1>
-    <p>A single source of truth, flowing through profiles, links, and version numbers to three discovery surfaces: local, cloud, and project.</p>
+    <p>One Git repo, flowing through profiles, links, and version numbers to three discovery surfaces: local, cloud, and project.</p>
     <div class="meta-strip" aria-label="How the skill itself is triggered">
       <span class="meta-node">Read <code>SKILL.md</code> criteria</span>
       <span class="meta-arrow" aria-hidden="true">→</span>
@@ -378,8 +378,8 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
       <p class="scroll-hint">← Swipe horizontally to see the full diagram →</p>
       <div class="scroll-x">
         <svg class="diagram" viewBox="0 0 1120 540" role="img" aria-labelledby="arch-title arch-desc">
-          <title id="arch-title">Architecture data flow: source repo assembled by profile into three discovery surfaces</title>
-          <desc id="arch-desc">The four source repo groups are linked by profiles.json and activate into local ~/.agents/skills; common and cloud form the cloud discovery surface through relative links; the business repo .agents/skills is the project discovery surface directly.</desc>
+          <title id="arch-title">Architecture data flow: Git repo assembled by profile into three discovery surfaces</title>
+          <desc id="arch-desc">The four groups in the Git repo are linked by profiles.json and activate into local ~/.agents/skills; common and cloud form the cloud discovery surface through relative links; the business repo .agents/skills is the project discovery surface directly.</desc>
           <defs>
             <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#4fd1b0"/></marker>
             <marker id="arr-brick" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#e57a5f"/></marker>
@@ -387,9 +387,9 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
             <marker id="arr-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7b9890"/></marker>
           </defs>
 
-          <!-- source repo -->
+          <!-- Git repo -->
           <rect class="node-box" x="40" y="50" width="230" height="310" rx="8"/>
-          <text x="58" y="82" class="node-title">Source of truth</text>
+          <text x="58" y="82" class="node-title">Git repo</text>
           <text x="58" y="104" class="node-path">&lt;agents-repo&gt;/skills/</text>
 
           <g class="group-row" data-group="common" style="--g:#0e7a63">
@@ -428,10 +428,11 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
 
           <!-- state files -->
           <line x1="515" y1="170" x2="515" y2="186" class="arrow dashed grey" stroke-width="1.5" marker-end="url(#arr-grey)"/>
-          <rect class="node-box dashed" x="390" y="188" width="250" height="72" rx="6"/>
-          <text x="408" y="207" class="node-sub small">Write state files</text>
-          <text x="408" y="227" class="node-path" font-size="12">.personal-agents-profile</text>
-          <text x="408" y="246" class="node-path" font-size="12">.version = short SHA</text>
+          <rect class="node-box dashed" x="390" y="188" width="250" height="78" rx="6"/>
+          <text x="408" y="204" class="node-sub small">Write state files</text>
+          <text x="408" y="221" class="node-path" font-size="12">.personal-agents-profile</text>
+          <text x="408" y="237" class="node-path" font-size="12">.version = short SHA</text>
+          <text x="408" y="253" class="node-path" font-size="12">.src_path = Git repo root</text>
 
           <!-- local discovery -->
           <path d="M270 105 H390" class="arrow teal" marker-end="url(#arr-teal)"/>
@@ -442,7 +443,7 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
           <text x="728" y="64" class="node-title">Local discovery</text>
           <text x="728" y="86" class="node-path">~/.agents/skills/</text>
           <text x="728" y="110" id="svg-local-count" class="node-accent">24 skills · mac-work</text>
-          <text x="728" y="131" class="node-sub small">Links point to source repo</text>
+          <text x="728" y="131" class="node-sub small">Links point to Git repo</text>
           <path d="M960 91 H992" class="arrow teal" marker-end="url(#arr-teal)"/>
           <rect class="node-box" x="992" y="56" width="110" height="70" rx="8"/>
           <text x="1047" y="86" class="agent-title" text-anchor="middle">Local Agent</text>
@@ -474,13 +475,13 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
           <text x="1047" y="477" class="agent-sub" text-anchor="middle">in-project</text>
         </svg>
       </div>
-      <p class="figure-note">Real directories exist only in the source repo or project repo; local and cloud surfaces see links, not copies. Lists and counts reflect the current groups in this repo.</p>
+      <p class="figure-note">Real directories exist only in the Git repo or project repo; local and cloud surfaces see links, not copies. Lists and counts reflect the current groups in this repo.</p>
     </div>
   </section>
 
   <section class="section" id="flow">
     <div class="sec-head">
-      <h2>Data flow: two channels from the source repo to environments</h2>
+      <h2>Data flow: two channels from the Git repo to environments</h2>
       <p>The link channel makes edits visible on this machine immediately; the version channel aligns other environments via sync and bootstrap.</p>
     </div>
     <div class="board">
@@ -494,9 +495,9 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
             <marker id="arr-amber-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#e0aa62"/></marker>
           </defs>
 
-          <!-- source repo -->
+          <!-- Git repo -->
           <rect class="node-box" x="30" y="105" width="170" height="180" rx="8"/>
-          <text x="48" y="137" class="node-title">Source repo</text>
+          <text x="48" y="137" class="node-title">Git repo</text>
           <text x="48" y="160" class="node-path">skills/</text>
           <text x="48" y="180" class="node-path">rules/</text>
           <text x="48" y="210" class="node-accent">Source of truth</text>
@@ -538,7 +539,7 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
           <text x="640" y="284" class="arrow-label amber" text-anchor="middle">pull</text>
           <rect class="node-box" x="670" y="245" width="160" height="100" rx="8"/>
           <text x="688" y="277" class="node-title mono">bootstrap</text>
-          <text x="688" y="301" class="node-sub small">locate source repo</text>
+          <text x="688" y="301" class="node-sub small">locate Git repo</text>
           <text x="688" y="320" class="node-sub small">compare profile / SHA</text>
           <path d="M830 295 H890" class="arrow amber" marker-end="url(#arr-amber-2)"/>
           <text x="860" y="284" class="arrow-label mono amber" text-anchor="middle">activate</text>
@@ -555,8 +556,8 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
 
   <section class="section" id="sync">
     <div class="sec-head">
-      <h2>sync: six steps to align local, source repo, and remote</h2>
-      <p>Run <code>./scripts/sync.sh "message"</code> at the source repo root; the internal flow is below.</p>
+      <h2>sync: six steps to align local, Git repo, and remote</h2>
+      <p>Run <code>./scripts/sync.sh "message"</code> at the Git repo root; the internal flow is below.</p>
     </div>
     <div class="board">
       <p class="scroll-hint">← Swipe horizontally to see the full diagram →</p>
@@ -571,7 +572,7 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
           <article class="pipe-node" style="--n:#e0aa62">
             <span class="pipe-step">2</span>
             <strong>commit</strong>
-            <p>If the tree has changes<br>commit to source repo</p>
+            <p>If the tree has changes<br>commit to Git repo</p>
           </article>
           <span class="pipe-arrow" aria-hidden="true"></span>
           <article class="pipe-node" style="--n:#e0aa62">
@@ -673,7 +674,7 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
 
 <footer class="footer">
   <div class="footer-inner">
-    <p>This page shows data flow only. See the three files for contracts and criteria; script behavior follows the source repo scripts/.</p>
+    <p>This page shows data flow only. See the three files for contracts and criteria; script behavior follows the Git repo's scripts/.</p>
     <div class="footer-links">
       <a href="../README.md">README</a>
       <a href="../skills/skill-maintenance/SKILL.md">SKILL.md</a>
@@ -696,34 +697,34 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 56
 
   var SIMS = {
     fresh: {
-      state: { title: "Fresh machine", text: "profile: none\n.version: none\nsource: none" },
+      state: { title: "Fresh machine", text: "profile: none\n.version: none\nrepo: none" },
       id: { title: "Default cloud", text: "No local profile" },
-      loc: { title: "Clone to cache", text: "No source repo found\n~/.cache/personal-agents" },
-      ver: { title: "Skip compare", text: "Source repo does not exist yet" },
+      loc: { title: "Clone to cache", text: "No Git repo found\n~/.cache/personal-agents" },
+      ver: { title: "Skip compare", text: "Git repo does not exist yet" },
       act: { title: "Generate + activate", text: "activate cloud\n--link-claude" },
       tone: "act",
       result: "profile=cloud; .version = new repo short SHA."
     },
     same: {
-      state: { title: "Existing mac-work", text: ".version: fe02da4\nsource: local dev repo\nHEAD: fe02da4" },
+      state: { title: "Existing mac-work", text: ".version: fe02da4\nrepo: local dev repo\nHEAD: fe02da4" },
       id: { title: "Keep mac-work", text: "Never downgraded to cloud" },
-      loc: { title: "Local dev repo", text: "Inferred from ~/.agents/skills links" },
+      loc: { title: "Local dev repo", text: "From .src_path, then links" },
       ver: { title: "Version matches", text: "profile, local SHA, .version all match" },
       act: { title: "Skip", text: "no fetch, no activate" },
       tone: "skip",
       result: "Keep mac-work and existing links."
     },
     newer: {
-      state: { title: "Existing mac-work", text: ".version: fe02da4\nsource: local dev repo\nHEAD: 9c1b2e0" },
+      state: { title: "Existing mac-work", text: ".version: fe02da4\nrepo: local dev repo\nHEAD: 9c1b2e0" },
       id: { title: "Keep mac-work", text: "Existing identity unchanged" },
-      loc: { title: "Local dev repo", text: "Inferred from links; never reset" },
+      loc: { title: "Local dev repo", text: "From .src_path or links; never reset" },
       ver: { title: "Version differs", text: "local SHA ≠ .version" },
       act: { title: "Activate only", text: "refresh links\nwrite new .version" },
       tone: "act",
       result: "profile stays mac-work; .version updates to the new SHA."
     },
     cache: {
-      state: { title: "Cloud environment", text: ".version: fe02da4\nsource: managed cache\nremote: main updated" },
+      state: { title: "Cloud environment", text: ".version: fe02da4\nrepo: managed cache\nremote: main updated" },
       id: { title: "Keep cloud", text: "or use the explicitly passed profile" },
       loc: { title: "Managed cache", text: "~/.cache/personal-agents" },
       ver: { title: "Remote is ahead", text: "remote main SHA ≠ local SHA" },

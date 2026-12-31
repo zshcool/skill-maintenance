@@ -4,8 +4,8 @@ This file is the on-demand appendix to [SKILL.md](../SKILL.md). For day-to-day s
 
 ## 1. Governance boundaries
 
-1. **The source repo is the source of truth**: `<agents-repo>` (can be inferred from links in `~/.agents/skills/`, or specified by `AGENTS_REPO`) stores global skills grouped by environment. Do not create real directories in `~/.agents/skills/`.
-2. **activate handles installation**: installs the groups selected by `profiles.json` into `~/.agents/skills/`, and writes `.version` (Git short SHA).
+1. **The Git repo is the source of truth**: `<agents-repo>` (can be inferred from links in `~/.agents/skills/`, or specified by `AGENTS_REPO`) stores global skills grouped by environment. Do not create real directories in `~/.agents/skills/`.
+2. **activate handles installation**: installs the groups selected by `profiles.json` into `~/.agents/skills/`, and writes `.src_path` (Git repo root) and `.version` (Git short SHA).
 3. **sync handles synchronization**: after changes, refresh the local installation, commit, and push.
 4. **bootstrap handles bootstrapping**: aligns global skills in a new environment or when onboarding a project; skips when `.version` and profile match; never downgrades an existing profile.
 5. **Project skills are isolated**: keep them only in `<repo>/.agents/skills/`, not in the global directory; on name conflicts, the project version wins.
@@ -17,7 +17,7 @@ External sharing is governed by this skill, this file, and [toolchain.md](toolch
 | Discovery surface | Path | What it sees |
 |---|---|---|
 | Local | `~/.agents/skills/` | Groups selected by the current profile |
-| Cloud | source repo `.agents/skills/` | Fixed `common` + `cloud`, does not follow the local profile |
+| Cloud | Git repo `.agents/skills/` | Fixed `common` + `cloud`, does not follow the local profile |
 | Project | `<repo>/.agents/skills/` | Only that project's own skills |
 
 Common profiles:
@@ -27,7 +27,7 @@ Common profiles:
 - `linux-work`: `common` + `work`
 - `cloud`: `common` + `cloud`
 
-After the cloud mounts the source repo, it loads skills from the repo's `.agents/skills/` manifest. `activate` maintains this manifest as relative links.
+After the cloud mounts the Git repo, it loads skills from the repo's `.agents/skills/` manifest. `activate` maintains this manifest as relative links.
 
 ## 3. On-demand audit
 
@@ -35,11 +35,11 @@ Do not create a permanent validation script. Check directly against the items be
 
 ### Scope
 
-Locate the source repo's `skills/` first: use the `AGENTS_REPO` environment variable, otherwise infer it from existing links in `~/.agents/skills/`.
+Locate the Git repo's `skills/` first: use the `AGENTS_REPO` environment variable, otherwise infer it from existing links in `~/.agents/skills/`.
 
 Scan these roots, skipping entries whose names start with `.`:
 
-- Each group directory under the source repo (if the source repo cannot be found, fall back to scanning `~/.agents/skills/`)
+- Each group directory under the Git repo (if the Git repo cannot be found, fall back to scanning `~/.agents/skills/`)
 - The current project's `.agents/skills/` (if present)
 
 Each skill is a directory whose entry file must be `SKILL.md`. When scanning a group directory: if the entry itself has `SKILL.md`, use it; otherwise look one level down; if that level is still a container, look one more level down.
@@ -59,7 +59,7 @@ For each skill directory:
 For the local `~/.agents/skills/`:
 
 8. A link exists but its target does not -> report dangling link.
-9. Not a link but a real directory -> report an unmanaged directory that is not in the repo. Ignore dotfiles and state files (such as `.version`). Project bootstrap skills should appear only in the project's `.agents/skills/`.
+9. Not a link but a real directory -> report an unmanaged directory that is not in the repo. Ignore dotfiles and state files (such as `.version` and `.src_path`). Project bootstrap skills should appear only in the project's `.agents/skills/`.
 
 Manual spot checks:
 
