@@ -49,7 +49,8 @@
 ### 读取
 
 - `<agents-repo>/profiles.json`：每个 profile 含 `skill_groups`、`rule_groups`。
-- `<agents-repo>/skills/<group>/`：每个 skill 是目录。
+- `<agents-repo>/skills/<group>/`：每个条目是目录。先看该目录是否有 `SKILL.md`；没有则向下一层找带 `SKILL.md` 的目录。若下一层仍是容器（例如分享仓的 `skills/`），再向下一层找。找到的目录才是 skill 根。
+- 分组条目名是安装名。一个条目下只能解析出一处 skill 根；多处则报错退出。
 - `<agents-repo>/rules/<group>/`：每个 rule 是文件。
 - 跳过名字以 `.` 开头的项。
 
@@ -59,7 +60,7 @@
 |---|---|
 | `~/.agents/skills/<name>` | 指向源仓对应 skill 目录（或受管副本） |
 | `~/.agents/rules/<name>` | 指向源仓对应 rule 文件（或受管副本） |
-| `<agents-repo>/.agents/skills/<name>` | 仅当仓库可写且存在 `cloud` profile：相对链接到 `skills/<group>/<name>`，供云端只发现 `common` + `cloud` |
+| `<agents-repo>/.agents/skills/<name>` | 仅当仓库可写且存在 `cloud` profile：相对链接到该 skill 根，供云端只发现 `common` + `cloud`。skill 根可以在分组条目的下一层 |
 | `~/.agents/.personal-agents-profile` | 当前 profile 名，一行 |
 | `~/.agents/skills/.version` | `git rev-parse --short HEAD`；失败则写 `unknown` |
 
@@ -131,7 +132,7 @@
 按顺序取第一个看起来像源仓的目录（存在 `profiles.json` 或 `skills/`）：
 
 1. 环境变量 `AGENTS_REPO` 或 `PERSONAL_AGENTS_DIR`
-2. 从 `~/.agents/skills/` 里已有链接反推源仓根
+2. 从 `~/.agents/skills/` 里已有链接反推源仓根。skill 根若在分组条目的下一层，沿父目录向上找到含 `profiles.json` 或 `skills/` 的源仓根，不要假定 skill 根的上两级就是源仓
 3. 调用方提供的额外候选路径（本机开发仓、云端挂载点等，由生成时按环境写入，不写进本契约）
 4. 受管缓存目录 `~/.cache/<agents-repo-id>`
 

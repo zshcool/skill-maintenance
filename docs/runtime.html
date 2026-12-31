@@ -9,13 +9,14 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #e7eef2;
-      --paper: #f7fafb;
+      --bg: #dfe8ec;
+      --paper: #f4f8f9;
       --ink: #17303a;
       --muted: #4d6570;
       --line: #c5d3da;
       --board: #12202a;
       --board-2: #1b2d39;
+      --board-3: #243844;
       --accent: #1f7a74;
       --common: #2a9d8f;
       --macos: #3d7ea6;
@@ -31,19 +32,21 @@
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: var(--bg);
+      background:
+        linear-gradient(180deg, #eaf1f4 0, var(--bg) 220px),
+        var(--bg);
       color: var(--ink);
       font-family: "IBM Plex Sans", "PingFang SC", "Noto Sans SC", sans-serif;
       font-size: var(--text);
       line-height: 1.55;
     }
     a { color: var(--accent); }
-    code {
+    code, .mono {
       font-family: "IBM Plex Mono", ui-monospace, monospace;
       font-size: 0.92em;
     }
 
-    .wrap { width: min(1180px, calc(100% - 28px)); margin: 0 auto; }
+    .wrap { width: min(1120px, calc(100% - 28px)); margin: 0 auto; }
 
     header.mast {
       position: sticky;
@@ -82,7 +85,7 @@
       letter-spacing: -0.04em;
     }
     h2 {
-      margin: 40px 0 12px;
+      margin: 42px 0 12px;
       font-size: var(--heading);
       letter-spacing: -0.02em;
       scroll-margin-top: 84px;
@@ -92,14 +95,142 @@
     .caption { margin: 10px 0 0; color: var(--muted); font-size: var(--small); }
 
     .board {
-      background: var(--board);
+      background:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
+        var(--board);
+      background-size: 24px 24px, 24px 24px, auto;
       color: #e7eef2;
-      padding: 18px;
-      overflow: auto;
+      padding: 20px;
     }
-    .board svg { display: block; width: 100%; height: auto; min-width: 760px; }
-    .board text { font-family: "IBM Plex Sans", "PingFang SC", sans-serif; }
-    .board .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+    .band {
+      background: var(--board-2);
+      padding: 14px;
+    }
+    .drop {
+      display: flex;
+      justify-content: center;
+      padding: 8px 0;
+    }
+    .band-label {
+      margin: 0 0 10px;
+      color: #9fb3be;
+      font-size: var(--small);
+    }
+    .chips, .pipe, .surfaces, .groups, .ends {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip, .node, .group, .surface, .end, .step, .gate, .out {
+      border-radius: 3px;
+    }
+    .chip, .node {
+      background: var(--board-3);
+      color: #f4f8fa;
+      padding: 8px 12px;
+      font-size: var(--small);
+      font-weight: 600;
+    }
+    .chip.hot, .node.hot, .step.hot, .out.go {
+      background: var(--accent);
+    }
+
+    .arrow-down, .arrow-right {
+      color: #7f97a3;
+      font-size: var(--small);
+      line-height: 1;
+    }
+    .arrow-down::before { content: "↓"; }
+    .arrow-right::before { content: "→"; }
+
+    .arch {
+      display: grid;
+      gap: 0;
+      justify-items: center;
+    }
+    .source {
+      width: min(100%, 560px);
+      background: var(--board-2);
+      border: 1px solid #35505e;
+      padding: 14px;
+    }
+    .source h3, .surface h3, .end h3, .gate h3, .out h3 {
+      margin: 0 0 10px;
+      font-size: var(--text);
+      font-weight: 700;
+    }
+    .groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .group {
+      min-height: 84px;
+      padding: 10px;
+      color: #fff;
+    }
+    .group b { display: block; font-size: var(--small); }
+    .group span { display: block; margin-top: 18px; font-size: var(--small); opacity: 0.9; }
+    .group.common { background: var(--common); }
+    .group.macos { background: var(--macos); }
+    .group.work { background: var(--work); }
+    .group.cloud { background: var(--cloud); }
+    .group.off { opacity: 0.28; filter: grayscale(0.4); }
+
+    .filter {
+      width: min(100%, 320px);
+      margin-top: 0;
+      background: var(--board-3);
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .filter small { display: block; color: #9fb3be; font-size: var(--small); }
+    .filter strong { display: block; margin-top: 4px; font-size: var(--text); }
+
+    .fork {
+      width: min(100%, 920px);
+      height: 36px;
+    }
+    .fork svg { display: block; width: 100%; height: 36px; }
+
+    .surfaces {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+    .surface {
+      background: var(--board-2);
+      padding: 14px;
+      min-height: 132px;
+    }
+    .surface.local { box-shadow: inset 3px 0 0 var(--macos); }
+    .surface.remote { box-shadow: inset 3px 0 0 var(--cloud); }
+    .surface.project { box-shadow: inset 3px 0 0 #7f97a3; }
+    .surface p, .end p, .gate p, .out p, .step p {
+      margin: 0;
+      color: #c5d3da;
+      font-size: var(--small);
+    }
+    .surface .path, .end .path {
+      margin: 0 0 8px;
+      color: #f4f8fa;
+      font-weight: 600;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 18px;
+      margin: 10px 0 0;
+      font-size: var(--small);
+      color: var(--muted);
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
 
     .seg {
       display: inline-flex;
@@ -124,20 +255,88 @@
       color: #fff;
     }
 
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px 18px;
-      margin: 10px 0 0;
-      font-size: var(--small);
-      color: var(--muted);
+    .flow-board { display: grid; gap: 14px; justify-items: stretch; }
+    .flow-board .filter { justify-self: center; }
+    .flow-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .lanes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
-    .swatch {
+    .lane {
+      background: var(--board-2);
+      padding: 14px;
+      min-height: 120px;
+    }
+    .lane.local { box-shadow: inset 3px 0 0 var(--macos); }
+    .lane.remote { box-shadow: inset 3px 0 0 var(--cloud); }
+    .lane h3 { margin: 0 0 10px; font-size: var(--text); }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      padding: 4px 8px;
+      color: #fff;
+      font-size: var(--small);
+      font-weight: 600;
+    }
+
+    .sync {
+      display: grid;
+      gap: 10px;
+    }
+    .sync-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      align-items: stretch;
+    }
+    .sync-row.back {
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    }
+    .step {
+      background: var(--board-3);
+      padding: 12px;
+      min-height: 84px;
+    }
+    .step b { display: block; margin-bottom: 6px; }
+    .ends {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .end {
+      background: var(--board-2);
+      border: 1px solid #35505e;
+      padding: 12px;
+    }
+
+    .boot {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+    .gate, .out {
+      width: min(100%, 420px);
+      background: var(--board-3);
+      padding: 12px 14px;
+    }
+    .out.go { width: min(100%, 420px); }
+    .branch {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .branch.tight { margin-top: 10px; }
+    .branch .boot { width: 100%; }
+    .branch .out, .branch .gate { width: 100%; }
+    .out.stop { box-shadow: inset 3px 0 0 var(--cloud); background: var(--board-2); }
+    .out.skip { box-shadow: inset 3px 0 0 var(--common); background: var(--board-2); }
+    .tag {
       display: inline-block;
-      width: 10px;
-      height: 10px;
-      margin-right: 6px;
-      vertical-align: -1px;
+      margin-bottom: 6px;
+      color: #9fb3be;
+      font-size: var(--small);
+      font-weight: 600;
     }
 
     footer {
@@ -151,6 +350,12 @@
       .mast-inner { flex-direction: column; align-items: flex-start; }
       h2, section { scroll-margin-top: 124px; }
       .board { padding: 12px; }
+      .groups, .flow-groups, .surfaces, .lanes, .sync-row, .sync-row.back, .ends, .branch {
+        grid-template-columns: 1fr;
+      }
+      .fork { display: none; }
+      .group { min-height: 64px; }
+      .group span { margin-top: 8px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -173,96 +378,75 @@
 
   <main id="top" class="wrap">
     <h1>一份真源，三条发现面</h1>
-    <p class="lead">日常只改源仓。下面用架构和数据流说明：分组如何被过滤，本地和云端为何看见不同 skill，同步和自举如何把各端重新对齐。</p>
+    <p class="lead">日常只改源仓。下面用架构和数据流说明分组如何被过滤，本地和云端为何看见不同 skill。</p>
 
     <section id="layers">
       <h2>日常入口薄，内部装配厚</h2>
       <div class="board">
-        <svg viewBox="0 0 1080 280" role="img" aria-label="日常入口与内部装配的两层结构">
-          <rect x="24" y="24" width="1032" height="88" rx="4" fill="#1b2d39"/>
-          <text x="44" y="58" fill="#9fb3be" font-size="14">日常看到的</text>
-          <g font-size="16" fill="#f4f8fa">
-            <rect x="44" y="70" width="220" height="28" rx="3" fill="#243844"/>
-            <text x="58" y="90">改源仓里的 skill</text>
-            <rect x="284" y="70" width="220" height="28" rx="3" fill="#243844"/>
-            <text x="298" y="90">同步一次</text>
-            <rect x="524" y="70" width="220" height="28" rx="3" fill="#243844"/>
-            <text x="538" y="90">新环境自举一次</text>
-            <rect x="764" y="70" width="268" height="28" rx="3" fill="#243844"/>
-            <text x="778" y="90">项目 skill 留在项目仓</text>
-          </g>
-
-          <path d="M540 112 L540 142" stroke="#7f97a3" stroke-width="2"/>
-          <polygon points="540,150 534,140 546,140" fill="#7f97a3"/>
-
-          <rect x="24" y="158" width="1032" height="98" rx="4" fill="#1b2d39"/>
-          <text x="44" y="192" fill="#9fb3be" font-size="14">内部实际在转的</text>
-          <g font-size="15" fill="#f4f8fa">
-            <rect x="44" y="206" width="180" height="32" rx="3" fill="#1f7a74"/>
-            <text x="58" y="227">按身份选分组</text>
-            <rect x="240" y="206" width="180" height="32" rx="3" fill="#1f7a74"/>
-            <text x="254" y="227">装配两套发现面</text>
-            <rect x="436" y="206" width="180" height="32" rx="3" fill="#1f7a74"/>
-            <text x="450" y="227">链接指向真源</text>
-            <rect x="632" y="206" width="180" height="32" rx="3" fill="#1f7a74"/>
-            <text x="646" y="227">用 SHA 决定跳过</text>
-            <rect x="828" y="206" width="204" height="32" rx="3" fill="#1f7a74"/>
-            <text x="842" y="227">保住已有本机身份</text>
-          </g>
-        </svg>
+        <div class="band">
+          <p class="band-label">日常看到的</p>
+          <div class="chips">
+            <div class="chip">改源仓里的 skill</div>
+            <div class="chip">同步一次</div>
+            <div class="chip">新环境自举一次</div>
+            <div class="chip">项目 skill 留在项目仓</div>
+          </div>
+        </div>
+        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
+        <div class="band">
+          <p class="band-label">内部实际在转的</p>
+          <div class="chips">
+            <div class="chip hot">按身份选分组</div>
+            <div class="chip hot">装配两套发现面</div>
+            <div class="chip hot">链接指向真源</div>
+            <div class="chip hot">用 SHA 决定跳过</div>
+            <div class="chip hot">保住已有本机身份</div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section id="arch">
-      <h2>架构：真源在中间，发现面在两侧</h2>
-      <div class="board">
-        <svg viewBox="0 0 1080 520" role="img" aria-label="源仓、身份过滤、本地发现面、云端发现面和项目发现面">
-          <text x="40" y="36" fill="#9fb3be" font-size="14">源仓真源</text>
-          <rect x="300" y="52" width="480" height="168" rx="4" fill="#1b2d39" stroke="#35505e"/>
-          <text x="320" y="80" fill="#f4f8fa" font-size="18" font-weight="700">agents-repo / skills</text>
-          <g font-size="14">
-            <rect x="320" y="100" width="100" height="92" rx="3" fill="#2a9d8f"/>
-            <text x="338" y="140" fill="#fff">common</text>
-            <text x="332" y="162" fill="#e7f6f4" font-size="12">全环境</text>
-            <rect x="432" y="100" width="100" height="92" rx="3" fill="#3d7ea6"/>
-            <text x="444" y="140" fill="#fff">local-macos</text>
-            <text x="448" y="162" fill="#e7f1f7" font-size="12">本机</text>
-            <rect x="544" y="100" width="100" height="92" rx="3" fill="#c4842a"/>
-            <text x="572" y="140" fill="#fff">work</text>
-            <text x="560" y="162" fill="#f8efe2" font-size="12">内网</text>
-            <rect x="656" y="100" width="100" height="92" rx="3" fill="#b85c38"/>
-            <text x="680" y="140" fill="#fff">cloud</text>
-            <text x="672" y="162" fill="#f8ebe6" font-size="12">云端</text>
-          </g>
-
-          <path d="M540 220 L540 258" stroke="#7f97a3" stroke-width="2"/>
-          <polygon points="540,266 534,256 546,256" fill="#7f97a3"/>
-          <rect x="390" y="270" width="300" height="56" rx="4" fill="#243844"/>
-          <text x="430" y="294" fill="#9fb3be" font-size="13">身份过滤 profiles.json</text>
-          <text x="448" y="314" fill="#f4f8fa" font-size="16">当前 profile 选出分组</text>
-
-          <path d="M390 298 L180 298 L180 360" stroke="#3d7ea6" stroke-width="2" fill="none"/>
-          <polygon points="180,368 174,358 186,358" fill="#3d7ea6"/>
-          <path d="M690 298 L900 298 L900 360" stroke="#b85c38" stroke-width="2" fill="none"/>
-          <polygon points="900,368 894,358 906,358" fill="#b85c38"/>
-
-          <rect x="40" y="372" width="280" height="112" rx="4" fill="#1b2d39" stroke="#3d7ea6"/>
-          <text x="58" y="400" fill="#8fb7d1" font-size="13">本地发现面</text>
-          <text x="58" y="426" fill="#f4f8fa" font-size="16">~/.agents/skills</text>
-          <text x="58" y="450" fill="#c5d3da" font-size="13">按 profile 链到对应分组</text>
-          <text x="58" y="470" fill="#c5d3da" font-size="13">记下 profile 与 .version</text>
-
-          <rect x="760" y="372" width="280" height="112" rx="4" fill="#1b2d39" stroke="#b85c38"/>
-          <text x="778" y="400" fill="#e0b09c" font-size="13">云端发现面</text>
-          <text x="778" y="426" fill="#f4f8fa" font-size="16">仓内 .agents/skills</text>
-          <text x="778" y="450" fill="#c5d3da" font-size="13">固定只链 common + cloud</text>
-          <text x="778" y="470" fill="#c5d3da" font-size="13">不跟当前机器 profile 走</text>
-
-          <rect x="400" y="392" width="280" height="92" rx="4" fill="#1b2d39" stroke="#7f97a3"/>
-          <text x="418" y="420" fill="#9fb3be" font-size="13">项目发现面</text>
-          <text x="418" y="446" fill="#f4f8fa" font-size="16">业务仓 .agents/skills</text>
-          <text x="418" y="468" fill="#c5d3da" font-size="13">不进入全局安装层</text>
-        </svg>
+      <h2>架构：真源在上，发现面在下</h2>
+      <div class="board arch">
+        <div class="source">
+          <h3>源仓真源 · agents-repo / skills</h3>
+          <div class="groups">
+            <div class="group common"><b>common</b><span>全环境</span></div>
+            <div class="group macos"><b>local-macos</b><span>本机</span></div>
+            <div class="group work"><b>work</b><span>内网</span></div>
+            <div class="group cloud"><b>cloud</b><span>云端</span></div>
+          </div>
+        </div>
+        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
+        <div class="filter">
+          <small>身份过滤 · profiles.json</small>
+          <strong>当前 profile 选出分组</strong>
+        </div>
+        <div class="fork" aria-hidden="true">
+          <svg viewBox="0 0 920 36" preserveAspectRatio="none">
+            <path d="M460 0 V12 H153 V36" fill="none" stroke="#3d7ea6" stroke-width="2"/>
+            <path d="M460 0 V12 H767 V36" fill="none" stroke="#b85c38" stroke-width="2"/>
+            <path d="M460 0 V36" fill="none" stroke="#7f97a3" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="surfaces">
+          <article class="surface local">
+            <h3>本地发现面</h3>
+            <p class="path mono">~/.agents/skills</p>
+            <p>按 profile 链到对应分组，并记下 profile 与 .version。</p>
+          </article>
+          <article class="surface project">
+            <h3>项目发现面</h3>
+            <p class="path mono">业务仓 .agents/skills</p>
+            <p>只放项目自己的 skill，不进入全局安装层。</p>
+          </article>
+          <article class="surface remote">
+            <h3>云端发现面</h3>
+            <p class="path mono">仓内 .agents/skills</p>
+            <p>固定只链 common + cloud，不跟随本机 profile。</p>
+          </article>
+        </div>
       </div>
       <div class="legend">
         <span><i class="swatch" style="background:#2a9d8f"></i>common</span>
@@ -280,147 +464,110 @@
         <button type="button" data-env="linux-work" aria-pressed="false">Linux 工作机</button>
         <button type="button" data-env="cloud" aria-pressed="false">云端</button>
       </div>
-      <div class="board">
-        <svg id="flow-svg" viewBox="0 0 1080 460" role="img" aria-label="按环境切换的 skill 分流图">
-          <text x="36" y="34" fill="#9fb3be" font-size="14">真源四组</text>
-          <g id="src-groups"></g>
-          <g id="flow-lines"></g>
-
-          <rect x="400" y="188" width="280" height="70" rx="4" fill="#243844"/>
-          <text x="424" y="216" fill="#9fb3be" font-size="13">当前身份过滤本地发现面</text>
-          <text id="profile-name" x="424" y="242" fill="#f4f8fa" font-size="20" font-weight="700">mac-work</text>
-
-          <rect x="36" y="330" width="460" height="100" rx="4" fill="#1b2d39" stroke="#3d7ea6"/>
-          <text x="54" y="358" fill="#8fb7d1" font-size="13">本地发现面，随身份变化</text>
-          <text id="local-set" x="54" y="386" fill="#f4f8fa" font-size="16">common + local-macos + work + cloud</text>
-          <text x="54" y="410" fill="#c5d3da" font-size="13">~/.agents/skills</text>
-
-          <rect x="584" y="330" width="460" height="100" rx="4" fill="#1b2d39" stroke="#b85c38"/>
-          <text x="602" y="358" fill="#e0b09c" font-size="13">云端发现面，始终不变</text>
-          <text x="602" y="386" fill="#f4f8fa" font-size="16">common + cloud</text>
-          <text x="602" y="410" fill="#c5d3da" font-size="13">仓内 .agents/skills</text>
-        </svg>
+      <div class="board flow-board">
+        <div>
+          <p class="band-label">真源四组</p>
+          <div class="flow-groups" id="flow-groups"></div>
+        </div>
+        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
+        <div class="filter">
+          <small>当前身份过滤本地发现面</small>
+          <strong id="profile-name">mac-work</strong>
+        </div>
+        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
+        <div class="lanes">
+          <article class="lane local">
+            <h3>本地发现面，随身份变化</h3>
+            <div class="pills" id="local-pills"></div>
+            <p class="caption mono" style="color:#c5d3da">~/.agents/skills</p>
+          </article>
+          <article class="lane remote">
+            <h3>云端发现面，始终不变</h3>
+            <div class="pills" id="cloud-pills"></div>
+            <p class="caption mono" style="color:#c5d3da">仓内 .agents/skills</p>
+          </article>
+        </div>
       </div>
       <p class="caption" id="flow-caption">工作 Mac 的本地发现面装入四组。云端清单仍然只有两组。</p>
     </section>
 
     <section id="sync">
       <h2>同步：一次动作，内部走完对齐闭环</h2>
-      <div class="board">
-        <svg viewBox="0 0 1080 360" role="img" aria-label="同步数据流">
-          <text x="36" y="34" fill="#9fb3be" font-size="14">本地改完之后</text>
-          <g font-size="14" fill="#f4f8fa">
-            <rect x="36" y="52" width="150" height="64" rx="4" fill="#1f7a74"/>
-            <text x="54" y="80">1 改真源</text>
-            <text x="54" y="100" fill="#d7eceb" font-size="12">skills/分组</text>
-
-            <rect x="230" y="52" width="150" height="64" rx="4" fill="#243844"/>
-            <text x="248" y="80">2 本机立刻可见</text>
-            <text x="248" y="100" fill="#c5d3da" font-size="12">链接指向新内容</text>
-
-            <rect x="424" y="52" width="150" height="64" rx="4" fill="#243844"/>
-            <text x="442" y="80">3 再装配</text>
-            <text x="442" y="100" fill="#c5d3da" font-size="12">activate</text>
-
-            <rect x="618" y="52" width="150" height="64" rx="4" fill="#243844"/>
-            <text x="636" y="80">4 提交</text>
-            <text x="636" y="100" fill="#c5d3da" font-size="12">源仓形成版本</text>
-
-            <rect x="812" y="52" width="150" height="64" rx="4" fill="#243844"/>
-            <text x="830" y="80">5 拉取远端</text>
-            <text x="830" y="100" fill="#c5d3da" font-size="12">pull --rebase</text>
-          </g>
-          <g stroke="#7f97a3" stroke-width="2" fill="none">
-            <path d="M186 84 L230 84"/>
-            <path d="M380 84 L424 84"/>
-            <path d="M574 84 L618 84"/>
-            <path d="M768 84 L812 84"/>
-          </g>
-
-          <path d="M887 116 L887 168" stroke="#7f97a3" stroke-width="2"/>
-          <polygon points="887,176 881,166 893,166" fill="#7f97a3"/>
-
-          <g font-size="14" fill="#f4f8fa">
-            <rect x="812" y="180" width="150" height="64" rx="4" fill="#243844"/>
-            <text x="830" y="208">6 再装配</text>
-            <text x="830" y="228" fill="#c5d3da" font-size="12">跟上远端增删</text>
-
-            <rect x="618" y="180" width="150" height="64" rx="4" fill="#243844"/>
-            <text x="636" y="208">7 清单有变再提交</text>
-            <text x="636" y="228" fill="#c5d3da" font-size="12">云端相对链接</text>
-
-            <rect x="424" y="180" width="150" height="64" rx="4" fill="#1f7a74"/>
-            <text x="442" y="208">8 推送</text>
-            <text x="442" y="228" fill="#d7eceb" font-size="12">其他端可拉取</text>
-          </g>
-          <g stroke="#7f97a3" stroke-width="2" fill="none">
-            <path d="M812 212 L768 212"/>
-            <path d="M618 212 L574 212"/>
-          </g>
-
-          <rect x="36" y="180" width="344" height="140" rx="4" fill="#1b2d39" stroke="#35505e"/>
-          <text x="54" y="210" fill="#9fb3be" font-size="13">对齐完成后的三处</text>
-          <text x="54" y="240" fill="#f4f8fa" font-size="15">本机 ~/.agents/skills</text>
-          <text x="54" y="266" fill="#f4f8fa" font-size="15">源仓工作区干净</text>
-          <text x="54" y="292" fill="#f4f8fa" font-size="15">远端与 .version 一致</text>
-        </svg>
+      <div class="board sync">
+        <p class="band-label">本地改完之后，数据向前走</p>
+        <div class="sync-row">
+          <article class="step hot"><b>1 改真源</b><p>skills / 分组</p></article>
+          <article class="step"><b>2 本机立刻可见</b><p>链接指向新内容</p></article>
+          <article class="step"><b>3 再装配</b><p>activate</p></article>
+          <article class="step"><b>4 提交</b><p>源仓形成版本</p></article>
+          <article class="step"><b>5 拉取远端</b><p>pull --rebase</p></article>
+        </div>
+        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
+        <p class="band-label">再折返，把远端变化装回本机</p>
+        <div class="sync-row back">
+          <article class="step"><b>回到拉取之后</b><p>从第 5 步继续</p></article>
+          <article class="step"><b>6 再装配</b><p>跟上远端增删</p></article>
+          <article class="step"><b>7 清单有变再提交</b><p>云端相对链接</p></article>
+          <article class="step hot"><b>8 推送</b><p>其他端可拉取</p></article>
+        </div>
+        <div class="ends">
+          <article class="end"><h3>本机</h3><p class="path mono">~/.agents/skills</p></article>
+          <article class="end"><h3>源仓</h3><p>工作区干净</p></article>
+          <article class="end"><h3>远端</h3><p>与 .version 一致</p></article>
+        </div>
       </div>
       <p class="caption">云端改 common 或 cloud 后推送，本地再走同一条回流。本机 profile 不会被改成 cloud。</p>
     </section>
 
     <section id="boot">
       <h2>自举：先认身份和版本，再决定跳过或装配</h2>
-      <div class="board">
-        <svg viewBox="0 0 1080 520" role="img" aria-label="自举决策流">
-          <rect x="390" y="24" width="300" height="56" rx="4" fill="#1f7a74"/>
-          <text x="468" y="58" fill="#fff" font-size="18">开始自举</text>
-
-          <path d="M540 80 L540 112" stroke="#7f97a3" stroke-width="2"/>
-          <polygon points="540,120 534,110 546,110" fill="#7f97a3"/>
-
-          <rect x="360" y="124" width="360" height="64" rx="4" fill="#243844"/>
-          <text x="400" y="152" fill="#f4f8fa" font-size="16">已有本机 profile？</text>
-          <text x="400" y="174" fill="#c5d3da" font-size="13">有则沿用，无则默认 cloud</text>
-
-          <path d="M540 188 L540 220" stroke="#7f97a3" stroke-width="2"/>
-          <polygon points="540,228 534,218 546,218" fill="#7f97a3"/>
-
-          <rect x="360" y="232" width="360" height="64" rx="4" fill="#243844"/>
-          <text x="418" y="260" fill="#f4f8fa" font-size="16">找得到源仓？</text>
-          <text x="392" y="282" fill="#c5d3da" font-size="13">环境变量、已有链接、缓存</text>
-
-          <path d="M360 264 L180 264 L180 330" stroke="#b85c38" stroke-width="2" fill="none"/>
-          <polygon points="180,338 174,328 186,328" fill="#b85c38"/>
-          <text x="196" y="256" fill="#e0b09c" font-size="13">否</text>
-          <rect x="40" y="342" width="280" height="72" rx="4" fill="#1b2d39" stroke="#b85c38"/>
-          <text x="58" y="372" fill="#f4f8fa" font-size="16">浅克隆到可写目录</text>
-          <text x="58" y="394" fill="#c5d3da" font-size="13">失败则离线停止</text>
-
-          <path d="M540 296 L540 330" stroke="#7f97a3" stroke-width="2"/>
-          <polygon points="540,338 534,328 546,328" fill="#7f97a3"/>
-          <text x="552" y="322" fill="#9fb3be" font-size="13">是</text>
-
-          <rect x="360" y="342" width="360" height="72" rx="4" fill="#243844"/>
-          <text x="400" y="372" fill="#f4f8fa" font-size="16">profile 与 SHA 都一致？</text>
-          <text x="400" y="394" fill="#c5d3da" font-size="13">受管缓存还会看远端版本</text>
-
-          <path d="M720 378 L900 378 L900 430" stroke="#2a9d8f" stroke-width="2" fill="none"/>
-          <polygon points="900,438 894,428 906,428" fill="#2a9d8f"/>
-          <text x="736" y="370" fill="#8fd0c6" font-size="13">是</text>
-          <rect x="760" y="442" width="280" height="56" rx="4" fill="#1b2d39" stroke="#2a9d8f"/>
-          <text x="838" y="476" fill="#f4f8fa" font-size="16">跳过，保持现状</text>
-
-          <path d="M540 414 L540 442" stroke="#7f97a3" stroke-width="2"/>
-          <polygon points="540,450 534,440 546,440" fill="#7f97a3"/>
-          <text x="552" y="438" fill="#9fb3be" font-size="13">否</text>
-          <rect x="360" y="454" width="360" height="48" rx="4" fill="#1f7a74"/>
-          <text x="468" y="484" fill="#fff" font-size="16">activate 装配发现面</text>
-
-          <path d="M180 414 L180 478 L360 478" stroke="#7f97a3" stroke-width="2" fill="none"/>
-          <polygon points="360,478 350,472 350,484" fill="#7f97a3"/>
-        </svg>
+      <div class="board boot">
+        <article class="out go"><h3>开始自举</h3></article>
+        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
+        <article class="gate">
+          <h3>已有本机 profile？</h3>
+          <p>有则沿用，无则默认 cloud。已有身份不会被降级。</p>
+        </article>
+        <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
+        <article class="gate">
+          <h3>找得到源仓？</h3>
+          <p>环境变量、已有链接、缓存。</p>
+        </article>
+        <div class="branch">
+          <div class="boot">
+            <article class="out stop">
+              <span class="tag">否</span>
+              <h3>浅克隆到可写目录</h3>
+              <p>失败则离线停止。缺脚本时只用当前环境已经能直接执行的解释器。</p>
+            </article>
+            <div class="drop"><span class="arrow-down" aria-hidden="true"></span></div>
+            <article class="out go">
+              <h3>activate 装配发现面</h3>
+              <p>新环境按身份写入本地链接。</p>
+            </article>
+          </div>
+          <div class="boot">
+            <article class="gate">
+              <span class="tag">是</span>
+              <h3>profile 与 SHA 都一致？</h3>
+              <p>受管缓存还会看远端版本。</p>
+            </article>
+            <div class="branch tight">
+              <article class="out skip">
+                <span class="tag">是</span>
+                <h3>跳过</h3>
+                <p>保持现状。</p>
+              </article>
+              <article class="out go">
+                <span class="tag">否</span>
+                <h3>activate</h3>
+                <p>重新装配发现面。</p>
+              </article>
+            </div>
+          </div>
+        </div>
       </div>
-      <p class="caption">项目自举不会把已有的 mac-work 降成 cloud。缺脚本时只用当前环境已经能直接执行的解释器，不安装依赖。</p>
+      <p class="caption">项目自举不会把已有的 mac-work 降成 cloud。</p>
     </section>
   </main>
 
@@ -430,72 +577,58 @@
 
   <script>
     const groups = [
-      { id: "common", color: "#2a9d8f" },
-      { id: "local-macos", color: "#3d7ea6" },
-      { id: "work", color: "#c4842a" },
-      { id: "cloud", color: "#b85c38" }
+      { id: "common", cls: "common" },
+      { id: "local-macos", cls: "macos" },
+      { id: "work", cls: "work" },
+      { id: "cloud", cls: "cloud" }
     ];
+    const colors = {
+      common: "#2a9d8f",
+      "local-macos": "#3d7ea6",
+      work: "#c4842a",
+      cloud: "#b85c38"
+    };
     const envs = {
       "mac-work": {
         on: ["common", "local-macos", "work", "cloud"],
-        local: "common + local-macos + work + cloud",
         caption: "工作 Mac 的本地发现面装入四组。云端清单仍然只有两组。"
       },
       "mac-personal": {
         on: ["common", "local-macos"],
-        local: "common + local-macos",
         caption: "个人 Mac 只把 common 与 local-macos 送进本地发现面。"
       },
       "linux-work": {
         on: ["common", "work"],
-        local: "common + work",
         caption: "Linux 工作机只把 common 与 work 送进本地发现面。"
       },
       "cloud": {
         on: ["common", "cloud"],
-        local: "common + cloud",
         caption: "云端本地装配与仓内清单一致，都只有 common 与 cloud。"
       }
     };
 
-    const src = document.getElementById("src-groups");
-    const lines = document.getElementById("flow-lines");
+    const flowGroups = document.getElementById("flow-groups");
     const profileName = document.getElementById("profile-name");
-    const localSet = document.getElementById("local-set");
+    const localPills = document.getElementById("local-pills");
+    const cloudPills = document.getElementById("cloud-pills");
     const caption = document.getElementById("flow-caption");
+
+    function pills(ids) {
+      return ids.map(function (id) {
+        return "<span class='pill' style='background:" + colors[id] + "'>" + id + "</span>";
+      }).join("");
+    }
 
     function render(env) {
       const cfg = envs[env];
       profileName.textContent = env;
-      localSet.textContent = cfg.local;
       caption.textContent = cfg.caption;
-
-      src.innerHTML = groups.map(function (g, i) {
-        const x = 168 + i * 186;
+      flowGroups.innerHTML = groups.map(function (g) {
         const on = cfg.on.indexOf(g.id) !== -1;
-        const fill = on ? g.color : "#243844";
-        const opacity = on ? "1" : "0.4";
-        return (
-          "<g opacity='" + opacity + "'>" +
-          "<rect x='" + x + "' y='52' width='150' height='72' rx='4' fill='" + fill + "'/>" +
-          "<text x='" + (x + 16) + "' y='94' fill='#fff' font-size='16'>" + g.id + "</text>" +
-          "</g>"
-        );
+        return "<div class='group " + g.cls + (on ? "" : " off") + "'><b>" + g.id + "</b><span>" + (on ? "流入本地" : "本次不装") + "</span></div>";
       }).join("");
-
-      lines.innerHTML =
-        groups.map(function (g, i) {
-          const x = 243 + i * 186;
-          const on = cfg.on.indexOf(g.id) !== -1;
-          const stroke = on ? g.color : "#35505e";
-          return "<path d='M" + x + " 124 L" + x + " 156 L540 156 L540 188' stroke='" + stroke + "' stroke-width='2' fill='none' opacity='" + (on ? "1" : "0.28") + "'/>";
-        }).join("") +
-        "<polygon points='540,188 534,178 546,178' fill='#7f97a3'/>" +
-        "<path d='M400 223 L266 223 L266 330' stroke='#3d7ea6' stroke-width='2' fill='none'/>" +
-        "<polygon points='266,330 260,320 272,320' fill='#3d7ea6'/>" +
-        "<path d='M243 124 L243 148 L814 148 L814 330' stroke='#b85c38' stroke-width='2' fill='none'/>" +
-        "<path d='M801 124 L801 148' stroke='#b85c38' stroke-width='2' fill='none'/>" +
-        "<polygon points='814,330 808,320 820,320' fill='#b85c38'/>";
+      localPills.innerHTML = pills(cfg.on);
+      cloudPills.innerHTML = pills(["common", "cloud"]);
     }
 
     document.querySelectorAll(".seg button").forEach(function (btn) {
